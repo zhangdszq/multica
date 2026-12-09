@@ -140,6 +140,20 @@ var pgBigmOperatorClass = extensionOperatorClass{
 // they are still pending: a fresh self-hosted install, which is exactly where an
 // interrupted build would otherwise leave a permanently unusable index.
 var concurrentIndexCleanups = map[string]string{
+	"790_project_folder_parent_name_idx":                        "uq_project_folder_parent_name",
+	"786_comment_issue_pinned_idx":                              "comment_issue_pinned_idx",
+	"784_chat_pinned_agent_user_idx":                            "idx_chat_pinned_agent_user",
+	"783_plugin_storage_user_scope_idx":                         "idx_plugin_storage_user_scope",
+	"782_member_search_access_user_idx":                         "idx_member_search_access_user",
+	"781_notification_preference_user_idx":                      "idx_notification_preference_user",
+	"780_pinned_item_user_idx":                                  "idx_pinned_item_user",
+	"779_issue_unread_user_idx":                                 "idx_issue_unread_user",
+	"778_cloud_agent_connection_owner_idx":                      "idx_cloud_agent_connection_owner",
+	"777_daemon_token_owner_idx":                                "idx_daemon_token_owner",
+	"776_task_token_user_idx":                                   "idx_task_token_user",
+	"773_agent_task_queue_cancelled_by_idx":                     "idx_agent_task_queue_cancelled_by",
+	"772_account_deletion_due_idx":                              "idx_account_deletion_due",
+	"771_account_deletion_user_idx":                             "uq_account_deletion_user",
 	"764_verification_code_lockout_email_idx":                   "uq_verification_code_lockout_email",
 	"604_wecom_install_session_pkey_index":                      "wecom_install_session_pkey_uidx",
 	"759_agent_task_queue_doc_idx":                              "idx_agent_task_queue_doc",
@@ -445,6 +459,7 @@ var concurrentIndexCleanups = map[string]string{
 // the retry, while a bare CREATE would stay wedged on "already exists"; both
 // cases need direction-specific cleanup before the rollback can retry safely.
 var concurrentDownIndexCleanups = map[string]string{
+	"791_project_folder_drop_workspace_name_idx":            "uq_project_folder_workspace_name",
 	"746_task_usage_hourly_drop_legacy_key":                 "uq_task_usage_hourly_key",
 	"747_task_usage_hourly_dirty_drop_legacy_key":           "uq_task_usage_hourly_dirty_key",
 	"736_drop_remote_app_connection_owner_idx":              "uq_remote_app_connection_owner",
