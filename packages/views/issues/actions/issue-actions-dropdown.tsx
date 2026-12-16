@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent, type ReactElement } from "react";
+import { useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import type { Issue } from "@multica/core/types";
 import {
   DropdownMenu,
@@ -45,6 +45,8 @@ interface IssueActionsDropdownProps {
   /** Open state shared with a right-click surface, which opens this same
    *  menu at the cursor via `openAtPointer`. */
   rowMenu?: ReturnType<typeof useRowMenu>;
+  /** Optional items prepended above the issue actions (e.g. Inbox notification actions). */
+  leadingItems?: ReactNode;
 }
 
 /**
@@ -70,6 +72,7 @@ export function IssueActionsDropdown({
   archivedInboxItemId,
   onShowInSidebar,
   rowMenu,
+  leadingItems,
 }: IssueActionsDropdownProps) {
   const { t } = useT("issues");
   const actions = useIssueActions(issue);
@@ -107,48 +110,49 @@ export function IssueActionsDropdown({
         anchor={rowMenu?.anchor}
         className="w-auto"
       >
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <MoveHorizontal className="h-3.5 w-3.5" />
-              {t(($) => $.actions.body_width)}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup
-                value={bodyWidth}
-                onValueChange={(value) => {
-                  if (isIssueBodyWidth(value)) setBodyWidth(value);
-                }}
-              >
-                {ISSUE_BODY_WIDTH_OPTIONS.map((width) => (
-                  <DropdownMenuRadioItem key={width} value={width}>
-                    {bodyWidthLabels[width]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Images className="h-3.5 w-3.5" />
-              {t(($) => $.actions.image_layout)}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup
-                value={imageColumns}
-                onValueChange={(value) => {
-                  if (isIssueImageColumns(value)) setImageColumns(value);
-                }}
-              >
-                {ISSUE_IMAGE_COLUMN_OPTIONS.map((columns) => (
-                  <DropdownMenuRadioItem key={columns} value={columns}>
-                    {columns === "auto"
-                      ? t(($) => $.actions.image_layout_auto)
-                      : imageColumnLabels[columns]}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
+        {leadingItems}
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <MoveHorizontal className="h-3.5 w-3.5" />
+            {t(($) => $.actions.body_width)}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={bodyWidth}
+              onValueChange={(value) => {
+                if (isIssueBodyWidth(value)) setBodyWidth(value);
+              }}
+            >
+              {ISSUE_BODY_WIDTH_OPTIONS.map((width) => (
+                <DropdownMenuRadioItem key={width} value={width}>
+                  {bodyWidthLabels[width]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Images className="h-3.5 w-3.5" />
+            {t(($) => $.actions.image_layout)}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={imageColumns}
+              onValueChange={(value) => {
+                if (isIssueImageColumns(value)) setImageColumns(value);
+              }}
+            >
+              {ISSUE_IMAGE_COLUMN_OPTIONS.map((columns) => (
+                <DropdownMenuRadioItem key={columns} value={columns}>
+                  {columns === "auto"
+                    ? t(($) => $.actions.image_layout_auto)
+                    : imageColumnLabels[columns]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <IssueActionsMenuItems
           issue={issue}
           actions={actions}
