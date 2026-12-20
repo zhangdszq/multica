@@ -140,6 +140,19 @@ var pgBigmOperatorClass = extensionOperatorClass{
 // they are still pending: a fresh self-hosted install, which is exactly where an
 // interrupted build would otherwise leave a permanently unusable index.
 var concurrentIndexCleanups = map[string]string{
+	"863_comment_delivery_obligation_agent_idx":                 "idx_comment_delivery_obligation_agent",
+	"862_comment_delivery_obligation_workspace_issue_idx":       "idx_comment_delivery_obligation_workspace_issue",
+	"857_runtime_rate_limit_workspace_idx":                      "idx_runtime_rate_limit_workspace_id",
+	"856_comment_delivery_obligation_due_idx":                   "idx_comment_delivery_obligation_due",
+	"855_comment_delivery_obligation_unique_idx":                "uq_comment_delivery_obligation_target",
+	"853_autopilot_run_triggered_at_idx":                        "idx_autopilot_run_triggered_at",
+	"846_comment_delegated_failure_unsettled_task_idx":          "idx_comment_delegated_failure_unsettled_task",
+	"844_task_usage_task_covering_idx":                          "idx_task_usage_task_covering",
+	"843_issue_child_event_parent_idx":                          "idx_issue_child_event_parent",
+	"842_issue_child_event_child_idx":                           "idx_issue_child_event_child",
+	"841_issue_unread_issue_idx":                                "idx_issue_unread_issue",
+	"840_task_supplement_issue_idx":                             "idx_task_supplement_issue",
+	"839_task_supplement_capability_issue_idx":                  "idx_task_supplement_capability_issue",
 	"838_activity_log_status_changed_idx":                       "idx_activity_log_status_changed",
 	"837_cli_login_code_consumed_idx":                           "idx_cli_login_code_consumed",
 	"836_cli_login_code_unredeemed_expires_idx":                 "idx_cli_login_code_unredeemed_expires",
