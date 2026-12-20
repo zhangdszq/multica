@@ -140,6 +140,7 @@ var pgBigmOperatorClass = extensionOperatorClass{
 // they are still pending: a fresh self-hosted install, which is exactly where an
 // interrupted build would otherwise leave a permanently unusable index.
 var concurrentIndexCleanups = map[string]string{
+	"840_issue_external_run_issue_idx":                          "issue_external_run_issue_idx",
 	"838_activity_log_status_changed_idx":                       "idx_activity_log_status_changed",
 	"837_cli_login_code_consumed_idx":                           "idx_cli_login_code_consumed",
 	"836_cli_login_code_unredeemed_expires_idx":                 "idx_cli_login_code_unredeemed_expires",

@@ -220,7 +220,9 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
   const { getActorName } = useActorName();
   const locale = useLocale();
   const timeAgo = useTimeAgo();
-  const name = getActorName("agent", task.agent_id);
+  const name = task.external
+    ? `T3 · ${task.external.agent} · ${getActorName("member", task.external.member_id)}`
+    : getActorName("agent", task.agent_id);
   const status = useStatusLabel(task.status);
   const ended = task.status === "failed" || task.status === "cancelled";
   const cancelled = isCancelledOutcome(task);
@@ -287,7 +289,7 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
       : isError ? <div role="alert" className="text-body text-destructive">{t(($) => $.inline_run.load_failed)}
         <button className="ml-2 underline" type="button" onClick={() => void refetch()}>{t(($) => $.inline_run.try_again)}</button>
       </div> : undefined} />;
-  const stopButton = active && <RunStopControl task={task} />;
+  const stopButton = active && !task.external && <RunStopControl task={task} />;
   const fullLogButton = <Tooltip>
     <TooltipTrigger render={<Button type="button" size="icon-sm" variant="ghost"
       className="text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted dark:aria-expanded:hover:bg-muted/50"
@@ -369,7 +371,7 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
       className={cn("@container/run min-w-0 py-2", className)} data-run-id={task.id}>
       <div ref={animationVisibility.ref} className="flex min-h-7 min-w-0 items-center gap-2" data-run-summary-row>
         {showIdentity && <>
-          <ActorAvatar actorType="agent" actorId={task.agent_id} size="md" enableHoverCard showStatusDot />
+          <ActorAvatar actorType={task.external ? "member" : "agent"} actorId={task.external?.member_id ?? task.agent_id} size="md" enableHoverCard showStatusDot={!task.external} />
           <TruncatedTooltip content={name} focusable>
             <span className="max-w-[30%] shrink-0 truncate text-body font-medium">{name}</span>
           </TruncatedTooltip>
@@ -413,7 +415,7 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
         {task.status === "queued" && <SwitchQueuedAgentPicker task={task} issueId={task.issue_id} variant="button" compactOnNarrow={showIdentity} />}
         {hasTranscript && fullLogButton}
         {stopButton}
-        {(!hasReply || replacesFailureNotice) && ended && <Button
+        {!task.external && (!hasReply || replacesFailureNotice) && ended && <Button
           size="xs" variant="outline" className={cn(showIdentity && "@max-[32rem]/run:size-6 @max-[32rem]/run:p-0")} disabled={retry.isPending || retry.isSuccess}
           onClick={() => retry.mutate(task.id, { onError: (error) => toast.error(
             dispatchReasonCode(error) === "invocation_not_allowed" ? t(($) => $.execution_log.retry_blocked) : t(($) => $.execution_log.retry_failed),

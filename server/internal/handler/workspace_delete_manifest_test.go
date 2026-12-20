@@ -195,6 +195,7 @@ var workspaceDeletionManifest = map[string]workspaceDeleteAction{
 	"app_tool_call_quota_period":         workspaceDelete,
 	"issue_environment":                  workspaceDelete,
 	"issue_environment_command":          workspaceDelete,
+	"issue_external_run":                 workspaceDelete,
 	"issue_environment_config":           workspaceDelete,
 	"workspace_app_setting":              workspaceDelete,
 	"app_tool_class_override":            workspaceDelete,

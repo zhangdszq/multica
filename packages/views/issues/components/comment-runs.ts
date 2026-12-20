@@ -34,7 +34,7 @@ export function commentRunOutput(task: AgentTask): string | null {
  * timeline (MUL-10549). Failed and cancelled runs stay out: they need someone.
  */
 export function isQuietRun(run: CommentRun): boolean {
-  return run.task.status === "completed" && !run.hasReply && !run.anchorCommentId && !commentRunOutput(run.task);
+  return !run.task.external && run.task.status === "completed" && !run.hasReply && !run.anchorCommentId && !commentRunOutput(run.task);
 }
 
 export function isActiveCommentRun(task: AgentTask): boolean {

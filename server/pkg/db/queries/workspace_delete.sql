@@ -591,6 +591,9 @@ deleted_issue_environment_commands AS (
 deleted_issue_environment_configs AS (
     DELETE FROM issue_environment_config WHERE workspace_id = $1
 ),
+deleted_issue_external_runs AS (
+    DELETE FROM issue_external_run WHERE workspace_id = $1
+),
 deleted_workspace_app_settings AS (
     DELETE FROM workspace_app_setting WHERE workspace_id = $1
 ),

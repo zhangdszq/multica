@@ -1176,6 +1176,20 @@ describe("ApiClient", () => {
     expect(String(fetch.mock.calls[1]?.[0])).toBe("https://api.example.test/api/issues/issue-1/task-runs");
   });
 
+  it("opts into external history and drops malformed external identities only", async () => {
+    const external = { agent: "Codex", member_id: "member" };
+    const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify([
+      { id: "native" },
+      { id: "t3", kind: "external", external },
+      { id: "malformed", kind: "external", external: { member_id: 42 } },
+    ]), { status: 200, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", fetch);
+    const tasks = await new ApiClient("https://api.example.test").listTasksByIssue("issue", false, { external: true });
+    expect(String(fetch.mock.calls[0]?.[0])).toContain("/api/issues/issue/task-runs?external=t3");
+    expect(tasks.map((task) => task.id)).toEqual(["native", "t3"]);
+    expect(tasks[1]?.external).toEqual(external);
+  });
+
   it("preserves planned and delivered comment coverage from issue task runs", async () => {
     vi.stubGlobal(
       "fetch",

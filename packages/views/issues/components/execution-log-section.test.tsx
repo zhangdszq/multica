@@ -194,7 +194,7 @@ describe("subtree execution log", () => {
     const toggle = within(dialog).getByRole("checkbox", { name: "Include sub-issues" });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
-    expect(list).toHaveBeenCalledWith("issue-1", true);
+    expect(list).toHaveBeenCalledWith("issue-1", true, { external: true });
     expect(within(dialog).getByRole("status", { name: "Loading runs..." })).toBeInTheDocument();
     expect(within(dialog).queryByRole("img")).not.toBeInTheDocument();
     await act(async () => { rejectRequest(new Error("unavailable")); });
@@ -279,7 +279,7 @@ describe("subtree execution log", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Include sub-issues" }));
     expect(screen.getByRole("status", { name: "Loading runs..." })).toBeInTheDocument();
     expect(screen.queryByTestId("execution-log-spend")).not.toBeInTheDocument();
-    expect(list).toHaveBeenCalledWith("issue-1", true, { view: "timeline" });
+    expect(list).toHaveBeenCalledWith("issue-1", true, { view: "timeline", external: true });
     await act(async () => { rejectRequest(new Error("unavailable")); });
     const retry = await screen.findByRole("button", { name: "Could not load runs. Retry" });
     list.mockResolvedValue([makeTask({ id: "deep", issue_id: "deep-issue", issue_identifier: "MUL-9" })]);
@@ -573,6 +573,12 @@ describe("execution log header geometry", () => {
     );
   }
 
+  it("shows the external agent and member without scheduler controls", () => {
+    renderSection([makeTask({ status: "running", external: { agent: "Codex", member_id: "user-1" } })]);
+    expect(screen.getByText("T3 · Codex · Lambda")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+  });
+
   it("requests complete run history only when its dialog opens", async () => {
     const client = new ApiClient("http://localhost");
     setApiInstance(client);
@@ -581,7 +587,7 @@ describe("execution log header geometry", () => {
       renderSection([makeTask({ status: "completed", completed_at: "2026-06-08T08:01:00Z" })], false);
       expect(request).not.toHaveBeenCalled();
       await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open timeline" })));
-      expect(request).toHaveBeenCalledWith("issue-1", false);
+      expect(request).toHaveBeenCalledWith("issue-1", false, { external: true });
     } finally { request.mockRestore(); }
   });
 

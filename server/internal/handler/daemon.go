@@ -7336,6 +7336,12 @@ func (h *Handler) ListTasksByIssue(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if !activeOnly && r.URL.Query().Get("external") == "t3" {
+		resp, ok = h.appendExternalRuns(w, r, issue, resp)
+		if !ok {
+			return
+		}
+	}
 	writeJSON(w, http.StatusOK, resp)
 }
 
@@ -7485,6 +7491,10 @@ func attachTaskUsage(resp []AgentTaskResponse, byTask map[string][]TaskUsageData
 // response — a task the caller may not see reads as not found — and false is
 // returned.
 func (h *Handler) loadTaskForUser(w http.ResponseWriter, r *http.Request) (db.AgentTaskQueue, bool) {
+	return h.loadTaskOrExternal(w, r, nil)
+}
+
+func (h *Handler) loadTaskOrExternal(w http.ResponseWriter, r *http.Request, onMissing func(http.ResponseWriter, *http.Request, pgtype.UUID)) (db.AgentTaskQueue, bool) {
 	taskID := chi.URLParam(r, "taskId")
 	taskUUID, ok := parseUUIDOrBadRequest(w, taskID, "task_id")
 	if !ok {
@@ -7496,6 +7506,10 @@ func (h *Handler) loadTaskForUser(w http.ResponseWriter, r *http.Request) (db.Ag
 		if !isNotFound(err) {
 			slog.Warn("get agent task failed", "task_id", taskID, "error", err)
 			writeError(w, http.StatusInternalServerError, "failed to load task")
+			return db.AgentTaskQueue{}, false
+		}
+		if onMissing != nil {
+			onMissing(w, r, taskUUID)
 			return db.AgentTaskQueue{}, false
 		}
 		writeError(w, http.StatusNotFound, "task not found")
@@ -7554,7 +7568,7 @@ func (h *Handler) loadTaskForUser(w http.ResponseWriter, r *http.Request) (db.Ag
 // Used by the frontend under regular user auth (not daemon auth).
 // Verifies the task belongs to the caller's workspace.
 func (h *Handler) ListTaskMessagesByUser(w http.ResponseWriter, r *http.Request) {
-	task, ok := h.loadTaskForUser(w, r)
+	task, ok := h.loadTaskOrExternal(w, r, h.listExternalMessages)
 	if !ok {
 		return
 	}

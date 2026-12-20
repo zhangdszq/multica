@@ -2082,6 +2082,16 @@ export function useRealtimeSync(
       taskMessageBatches.clear();
     };
 
+    const unsubExternalRun = ws.on("external_run:updated", (event) => {
+      if (!event || typeof event !== "object" || !("issue_id" in event) || !("task_id" in event)) return;
+      const { issue_id, task_id } = event;
+      if (typeof issue_id !== "string" || typeof task_id !== "string") return;
+      debouncedRefresh(`external-run:${task_id}`, () => {
+        void qc.invalidateQueries({ queryKey: issueKeys.tasks(issue_id) });
+        void qc.invalidateQueries({ queryKey: chatKeys.taskMessages(task_id) });
+      });
+    });
+
     const unsubTaskMessage = ws.on("task:message", (p) => {
       const payload = p as TaskMessagePayload;
       // Cheap Map lookup, and it runs before anything allocates — this is the
@@ -2494,6 +2504,7 @@ export function useRealtimeSync(
       unsubInvitationAccepted();
       unsubInvitationDeclined();
       unsubInvitationRevoked();
+      unsubExternalRun();
       unsubTaskMessage();
       unsubChatMessage();
       unsubChatDone();

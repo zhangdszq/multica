@@ -4,7 +4,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "@multica/core/appearance";
-import { issueTasksOptions } from "@multica/core/issues/queries";
+import { issueExecutionsOptions } from "@multica/core/issues/queries";
 import { ArrowRight, Ban, ChevronRight, XCircle } from "@multica/ui/icons";
 import { UI_EASE_OUT } from "@multica/ui/lib/motion";
 import type { AgentTask } from "@multica/core/types";
@@ -144,7 +144,7 @@ function IssueRunsDialogContent({
   const [includeChildren, setIncludeChildren] = useState(includeDescendants);
   const scopeLabelId = useId();
   const { data: tasks = [], isPending, isError, refetch } = useQuery(
-    issueTasksOptions(issueId, includeChildren, "history"),
+    issueExecutionsOptions(issueId, includeChildren, "history"),
   );
   // `estimateCost` reads custom rates imperatively out of the Zustand store,
   // so nothing re-renders this dialog when the user saves a new rate. Subscribe
@@ -402,7 +402,7 @@ function RunActivityChart({
     let others = false;
     for (const [agentId, swatch] of agentSwatch) {
       if (swatch === OTHERS_SWATCH) others = true;
-      else list.push({ key: agentId, label: getActorName("agent", agentId), swatch });
+      else list.push({ key: agentId, label: agentId ? getActorName("agent", agentId) : "T3", swatch });
     }
     if (others) list.push({ key: OTHERS_KEY, label: t(($) => $.runs_timeline.others), swatch: OTHERS_SWATCH });
     return list;
@@ -665,8 +665,8 @@ function RunHoverCard({ run, parts }: { run: TimelineRun; parts: boolean }) {
         {(label) => <span className="truncate font-medium">{label}</span>}
       </RunTriggerLabel>
       <span className="flex min-w-0 items-center gap-1.5 text-micro text-muted-foreground">
-        <ActorAvatar actorType="agent" actorId={run.task.agent_id} size="xs" />
-        <span className="truncate">{[getActorName("agent", run.task.agent_id), ...facts].join(" · ")}</span>
+        <ActorAvatar actorType={run.task.external ? "member" : "agent"} actorId={run.task.external?.member_id ?? run.task.agent_id} size="xs" />
+        <span className="truncate">{[run.task.external?.agent ?? getActorName("agent", run.task.agent_id), ...facts].join(" · ")}</span>
       </span>
       <span className="text-micro tabular-nums">
         {run.usage ? (
@@ -709,7 +709,7 @@ function CostSplit({ timeline }: { timeline: RunTimeline }) {
         title={t(($) => $.runs_timeline.by_agent)}
         shares={timeline.costByAgent}
         total={timeline.totalCost}
-        label={(key) => getActorName("agent", key)}
+        label={(key) => key ? getActorName("agent", key) : "T3"}
       />
       <ShareBand
         title={t(($) => $.runs_timeline.by_model)}
@@ -900,7 +900,7 @@ function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; 
   // (assignment, autopilot, retry labels) read as plain labels, and so do
   // wakeup runs, whose comment id points at the thread the rule lives in.
   const quoted = !task.wakeup_id && !!task.trigger_summary && !!task.trigger_comment_id;
-  const agentName = getActorName("agent", task.agent_id);
+  const agentName = task.external?.agent ?? getActorName("agent", task.agent_id);
   const label = quoted ? t(($) => $.runs_timeline.quoted, { text: trigger }) : trigger;
   const model = run.usage?.models[0];
   const detailsId = `run-details-${task.id}`;
@@ -937,7 +937,7 @@ function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; 
         </RunTriggerLabel>
         <ArrowRight aria-hidden className={cn(COL.arrow, "size-3 text-faint-foreground")} />
         <span className={cn(COL.agent, "flex items-center gap-1.5")}>
-          <ActorAvatar actorType="agent" actorId={task.agent_id} size="xs" enableHoverCard />
+          <ActorAvatar actorType={task.external ? "member" : "agent"} actorId={task.external?.member_id ?? task.agent_id} size="xs" enableHoverCard />
           <span className="truncate">{agentName}</span>
         </span>
         <span className={cn(COL.model, "min-w-0")}>
@@ -996,7 +996,7 @@ function RunListRow({ run, issueId, showIssue, costWidth }: { run: TimelineRun; 
         <span className={cn(COL.actions, "flex items-center justify-end gap-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/run-row:opacity-100 [@media(hover:hover)]:focus-within:opacity-100")}>
           <TranscriptButton
             task={task}
-            agentName={agentName}
+            agentName={task.external ? trigger : agentName}
             isLive={task.status === "running"}
             title={t(($) => $.execution_log.transcript_tooltip)}
           />

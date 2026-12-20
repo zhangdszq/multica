@@ -392,7 +392,7 @@ export function AgentTranscriptDialog({
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [purging, setPurging] = useState(false);
   const canPurge =
-    !purge && !isLive && PURGEABLE_STATUSES.has(task.status) && canPurgeRunLog({ userId, role }).allowed;
+    !task.external && !purge && !isLive && PURGEABLE_STATUSES.has(task.status) && canPurgeRunLog({ userId, role }).allowed;
   const items = purge ? NO_ITEMS : itemsProp;
   const formatText = useTraceIssueLabels(wsId, task.issue_id, items, open);
   const [selectedSeq, setSelectedSeq] = useState<number | null>(null);
@@ -961,7 +961,7 @@ export function AgentTranscriptDialog({
 
   // Trigger source: one word answering "why does this run exist" — more useful
   // up front than the runtime/provider diagnostics, which live in the ⓘ popover.
-  const triggerLabel = task.parent_task_id
+  const triggerLabel = task.external ? "T3" : task.parent_task_id
     ? t(($) => $.transcript.trigger_retry)
     : task.wakeup_id
       ? t(($) => $.transcript.trigger_wakeup)
@@ -998,7 +998,7 @@ export function AgentTranscriptDialog({
   useCustomPricingStore((s) => s.pricings);
   const { data: fetchedUsage } = useQuery({
     ...taskUsageOptions(wsId, task.id),
-    enabled: open && !!wsId && !!task.id && task.usage === undefined,
+    enabled: open && !task.external && !!wsId && !!task.id && task.usage === undefined,
   });
   const usage = summarizeTaskUsage(task.usage ?? fetchedUsage);
   // Two separate things, deliberately not one string (#7411):
@@ -1104,7 +1104,7 @@ export function AgentTranscriptDialog({
             <div className="flex shrink-0 items-center gap-0.5">
               {/* What the agent was handed (MUL-9013). Renders nothing for
                   runs whose daemon predates the receipt. */}
-              <ContextReceiptButton taskId={task.id} open={open} />
+              {!task.external && <ContextReceiptButton taskId={task.id} open={open} />}
               {hasRunDetails && (
                 <Popover>
                   <PopoverTrigger

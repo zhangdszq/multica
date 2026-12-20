@@ -30,6 +30,7 @@ export type WSEventType =
   | "agent:created"
   | "agent:archived"
   | "agent:restored"
+  | "external_run:updated"
   | "task:queued"
   | "task:coalesced"
   | "task:dispatch"
@@ -747,6 +748,7 @@ export interface WSEventPayloadMap {
   "agent:created": AgentCreatedPayload;
   "agent:archived": AgentArchivedPayload;
   "agent:restored": AgentRestoredPayload;
+  "external_run:updated": { issue_id: string; task_id: string };
   "task:queued": TaskQueuedPayload;
   "task:coalesced": TaskCoalescedPayload;
   "task:dispatch": TaskDispatchPayload;

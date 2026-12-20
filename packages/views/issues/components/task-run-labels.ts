@@ -1,5 +1,6 @@
 import type { AgentTask } from "@multica/core/types";
 import { providerDisplayName } from "@multica/core/runtimes";
+import { useActorName } from "@multica/core/workspace/hooks";
 import { useT } from "../../i18n";
 import { formatSpend, type TaskUsageSummary } from "../../runtimes/utils";
 import { stripMentionMarkdown } from "../utils/strip-mention-markdown";
@@ -29,6 +30,8 @@ import { stripMentionMarkdown } from "../utils/strip-mention-markdown";
  */
 export function useTriggerText(task: AgentTask): string {
   const { t } = useT("issues");
+  const { getActorName } = useActorName();
+  if (task.external) return `T3 · ${task.external.agent} · ${getActorName("member", task.external.member_id)}`;
   const isRetry = !!task.parent_task_id;
   const retryPrefix = isRetry
     ? task.attempt && task.attempt > 1

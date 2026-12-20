@@ -2527,6 +2527,7 @@ export const TaskUsageResponseSchema = z.object({
 }).loose();
 
 export const AgentTaskSchema = z.object({
+  external: z.object({ agent: z.string(), member_id: z.string() }).optional().catch(undefined),
   wakeup_id: z.string().optional().catch(undefined),
   cancelled_by_comment_change: z.boolean().optional().catch(undefined),
   reassigned_to_task_id: z.string().optional().catch(undefined),
@@ -2597,7 +2598,10 @@ export const AgentActivityBucketListSchema = z.array(z.object({
   duration_count: z.number().int().nonnegative().optional().catch(undefined),
 }).loose());
 
-export const AgentTaskListSchema = z.array(AgentTaskSchema);
+// An incomplete external row must never fall back to actionable queue controls.
+export const AgentTaskListSchema = z.array(AgentTaskSchema).transform((tasks) =>
+  tasks.filter((task) => task.kind !== "external" || task.external !== undefined),
+);
 
 export const ReassignTaskResponseSchema = z.object({
   cancelled_task: AgentTaskSchema,

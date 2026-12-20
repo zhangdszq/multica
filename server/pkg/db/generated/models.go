@@ -1330,6 +1330,20 @@ type IssueEnvironmentConfig struct {
 	ReportedAt   pgtype.Timestamptz `json:"reported_at"`
 }
 
+type IssueExternalRun struct {
+	ID          pgtype.UUID        `json:"id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	IssueID     pgtype.UUID        `json:"issue_id"`
+	MemberID    pgtype.UUID        `json:"member_id"`
+	SourceKey   string             `json:"source_key"`
+	Agent       string             `json:"agent"`
+	StartedAt   pgtype.Timestamptz `json:"started_at"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
+	Status      string             `json:"status"`
+	Steps       []byte             `json:"steps"`
+	ReportedAt  pgtype.Timestamptz `json:"reported_at"`
+}
+
 type IssueLabel struct {
 	ID           pgtype.UUID        `json:"id"`
 	WorkspaceID  pgtype.UUID        `json:"workspace_id"`

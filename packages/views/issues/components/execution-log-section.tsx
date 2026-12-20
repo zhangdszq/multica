@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Loader2, Maximize2, Square } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { api } from "@multica/core/api";
-import { issueTasksOptions } from "@multica/core/issues/queries";
+import { issueExecutionsOptions } from "@multica/core/issues/queries";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { useCustomPricingStore } from "@multica/core/runtimes/custom-pricing-store";
 import type { AgentTask } from "@multica/core/types";
@@ -102,7 +102,7 @@ export function ExecutionLogSection({
   // needed, and the cache stays fresh even when this component isn't
   // mounted (e.g. user cancels from agent-side, then navigates here).
   const { data: tasks = [], isPending, isError, refetch } = useQuery(
-    issueTasksOptions(issueId, includeDescendants),
+    issueExecutionsOptions(issueId, includeDescendants),
   );
 
   const activeTasks = useMemo(
@@ -363,7 +363,7 @@ export function ActiveTaskRow({
         {showTranscript && (
           <TranscriptButton
             task={task}
-            agentName=""
+            agentName={task.external ? trigger : ""}
             isLive={task.status === "running"}
             title={t(($) => $.execution_log.transcript_tooltip)}
             onOpenChange={onTranscriptOpenChange}
@@ -372,7 +372,7 @@ export function ActiveTaskRow({
         {task.status === "queued" && (
           <SwitchQueuedAgentPicker task={task} issueId={issueId} variant="icon" />
         )}
-        <Tooltip>
+        {!task.external && <Tooltip>
           <TooltipTrigger
             render={
               <button
@@ -391,7 +391,7 @@ export function ActiveTaskRow({
             )}
           </TooltipTrigger>
           <TooltipContent>{t(($) => $.execution_log.cancel_task_tooltip)}</TooltipContent>
-        </Tooltip>
+        </Tooltip>}
       </RowActions>
       <TerminateTaskConfirmDialog
         open={confirmOpen}
@@ -521,7 +521,7 @@ function PastRow({ task, issueId, showIssue = false }: { task: AgentTask; issueI
             )}
           </RowStatus>
           <RowActions>
-            <TranscriptButton task={task} agentName="" title={t(($) => $.execution_log.transcript_tooltip)} />
+            <TranscriptButton task={task} agentName={task.external ? trigger : ""} title={t(($) => $.execution_log.transcript_tooltip)} />
             {canRetryRun(task) && <RetryRunButton task={task} issueId={issueId} />}
           </RowActions>
         </div>
@@ -571,7 +571,9 @@ function RowShell({
     >
       {/* 20px avatar + 4px puts the row text on the sidebar's shared text column. */}
       <span className={cn("-mr-1 flex shrink-0", multiline && "mt-0.5")}>
-        {task.agent_id ? (
+        {task.external ? (
+          <ActorAvatar actorType="member" actorId={task.external.member_id} size="sm" />
+        ) : task.agent_id ? (
           <ActorAvatar
             actorType="agent"
             actorId={task.agent_id}
