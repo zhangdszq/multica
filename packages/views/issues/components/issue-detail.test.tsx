@@ -1951,7 +1951,7 @@ describe("IssueDetail (shared)", () => {
         </QueryClientProvider>
       </I18nProvider>,
     );
-    await waitFor(() => expect(client.getQueryData(issueKeys.tasks("issue-1"))).toEqual([task]));
+    await waitFor(() => expect(client.getQueryData(issueKeys.executions("issue-1"))).toEqual([task]));
     await waitFor(() => expect(client.getQueryData(issueKeys.timeline("issue-1"))).toEqual([]));
     expect(container.querySelector(`[data-run-id="${taskId}"]`)).toBeNull();
     mockApiObj.listTimeline.mockResolvedValue([root]);
@@ -1964,7 +1964,7 @@ describe("IssueDetail (shared)", () => {
     expect(threadRow(agentBlock).parentElement).toBe(userBlock.parentElement);
     expect(agentBlock.querySelector(`[data-run-id="${taskId}"]`)).not.toBeNull();
     const running: AgentTask = { ...task, status: "running", started_at: task.created_at, delivered_comment_ids: [root.id] };
-    act(() => client.setQueryData(issueKeys.tasks("issue-1"), [running]));
+    act(() => client.setQueryData(issueKeys.executions("issue-1"), [running]));
     await screen.findByText("pnpm test");
     expect(container.querySelector(`[data-run-comment-id="${taskId}"]`)).toBe(agentBlock);
     expect(userBlock.querySelector("[data-run-id]")).toBeNull();
@@ -1998,7 +1998,7 @@ describe("IssueDetail (shared)", () => {
     const logButton = within(run as HTMLElement).getByRole("button", { name: "Open full log" });
     expect(logButton.closest("[data-comment-block]")?.querySelector("[data-run-summary-row]")).toBeNull();
     mockApiObj.listTasksByIssue.mockResolvedValue([completed]);
-    act(() => client.setQueryData(issueKeys.tasks("issue-1"), [completed]));
+    act(() => client.setQueryData(issueKeys.executions("issue-1"), [completed]));
     await waitFor(() => expect(within(run as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument());
     expect(within(run as HTMLElement).getByRole("button", { name: "Open full log" })).toBe(logButton);
     fireEvent.click(within(run as HTMLElement).getByRole("button", { name: "Open full log" }));
@@ -2137,7 +2137,7 @@ describe("IssueDetail (shared)", () => {
     expect(container.querySelector(`[data-run-comment-id="${task.id}"]`)).not.toBeNull();
     const assignmentSlot = container.querySelector(`[data-run-slot-id="${task.id}"]`);
     const running: AgentTask = { ...task, status: "running", started_at: task.created_at };
-    act(() => queryClient.setQueryData(issueKeys.tasks("issue-1"), [running]));
+    act(() => queryClient.setQueryData(issueKeys.executions("issue-1"), [running]));
     await screen.findByText("pnpm test");
     expect(container.querySelectorAll(`[data-run-id="${task.id}"]`)).toHaveLength(1);
     const reply: TimelineEntry = {
@@ -2167,7 +2167,7 @@ describe("IssueDetail (shared)", () => {
     expect(replyBlock.querySelector("[data-run-summary-row]")).toBeNull();
     expect(within(replyBlock as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
     mockApiObj.listTasksByIssue.mockResolvedValue([completed]);
-    act(() => queryClient.setQueryData(issueKeys.tasks("issue-1"), [completed]));
+    act(() => queryClient.setQueryData(issueKeys.executions("issue-1"), [completed]));
     await waitFor(() => expect(within(replyBlock as HTMLElement).queryByRole("button", { name: "Stop" })).not.toBeInTheDocument());
     expect(within(replyBlock as HTMLElement).getByRole("button", { name: "Open full log" })).toBe(headerLog);
   });
@@ -2206,7 +2206,7 @@ describe("IssueDetail (shared)", () => {
       mockApiObj.listTasksByIssue.mockResolvedValue([...tasks]);
       mockApiObj.listTimeline.mockResolvedValue(timeline);
       act(() => {
-        client.setQueryData(issueKeys.tasks("issue-1"), [...tasks]);
+        client.setQueryData(issueKeys.executions("issue-1"), [...tasks]);
         client.setQueryData(issueKeys.timeline("issue-1"), timeline);
       });
       await screen.findByText(reply.content!);
@@ -3756,7 +3756,7 @@ describe("IssueDetail (shared)", () => {
         mockApiObj.listChildIssues.mockResolvedValue({ issues: children });
         queryClient.setQueryData(issueKeys.detail("ws-1", "issue-1"), issue);
         queryClient.setQueryData(issueKeys.timeline("issue-1"), mockTimeline);
-        queryClient.setQueryData(issueKeys.tasks("issue-1"), []);
+        queryClient.setQueryData(issueKeys.executions("issue-1"), []);
         queryClient.setQueryData(issueKeys.children("ws-1", "issue-1"), children);
         return render(
           <I18nProvider locale="en" resources={TEST_RESOURCES}>
@@ -3808,7 +3808,7 @@ describe("IssueDetail (shared)", () => {
       const queryClient = createTestQueryClient();
       queryClient.setQueryData(issueKeys.detail("ws-1", "issue-1"), mockIssue);
       queryClient.setQueryData(issueKeys.timeline("issue-1"), mockTimeline);
-      queryClient.setQueryData(issueKeys.tasks("issue-1"), []);
+      queryClient.setQueryData(issueKeys.executions("issue-1"), []);
       render(
         <I18nProvider locale="en" resources={TEST_RESOURCES}>
           <QueryClientProvider client={queryClient}>
@@ -3831,7 +3831,7 @@ describe("IssueDetail (shared)", () => {
       const queryClient = createTestQueryClient();
       queryClient.setQueryData(issueKeys.detail("ws-1", "issue-1"), mockIssue);
       queryClient.setQueryData(issueKeys.timeline("issue-1"), mockTimeline);
-      queryClient.setQueryData(issueKeys.tasks("issue-1"), []);
+      queryClient.setQueryData(issueKeys.executions("issue-1"), []);
       const page = (highlightCommentId?: string) => (
         <I18nProvider locale="en" resources={TEST_RESOURCES}>
           <QueryClientProvider client={queryClient}>
@@ -3856,7 +3856,7 @@ describe("IssueDetail (shared)", () => {
       const queryClient = createTestQueryClient();
       queryClient.setQueryData(issueKeys.detail("ws-1", "issue-1"), mockIssue);
       queryClient.setQueryData(issueKeys.timeline("issue-1"), mockTimeline);
-      queryClient.setQueryData(issueKeys.tasks("issue-1"), []);
+      queryClient.setQueryData(issueKeys.executions("issue-1"), []);
       render(
         <I18nProvider locale="en" resources={TEST_RESOURCES}>
           <QueryClientProvider client={queryClient}>
@@ -5111,7 +5111,7 @@ describe("IssueDetail (shared)", () => {
     mockApiObj.listTasksByIssue.mockResolvedValue([assignment, mentionedRun]);
     act(() => {
       client.setQueryData(issueKeys.timeline("issue-1"), [mention]);
-      client.setQueryData(issueKeys.tasks("issue-1"), [assignment, mentionedRun]);
+      client.setQueryData(issueKeys.executions("issue-1"), [assignment, mentionedRun]);
     });
     await screen.findByText(mention.content!);
     await waitFor(() => expect(container.querySelector('[data-run-id="mentioned-run"]')).not.toBeNull());

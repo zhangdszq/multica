@@ -82,10 +82,10 @@ afterEach(() => {
 describe("subtree execution log", () => {
   function renderParent(own: AgentTask[], subtree: AgentTask[]) {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), own);
-    queryClient.setQueryData(issueKeys.subtreeTasks("issue-1"), subtree);
-    queryClient.setQueryData([...issueKeys.tasks("issue-1"), "history"], own);
-    queryClient.setQueryData([...issueKeys.subtreeTasks("issue-1"), "history"], subtree);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), own);
+    queryClient.setQueryData(issueKeys.executions("issue-1", true), subtree);
+    queryClient.setQueryData(issueKeys.executions("issue-1", false, "history"), own);
+    queryClient.setQueryData(issueKeys.executions("issue-1", true, "history"), subtree);
     return renderWithI18n(
       <QueryClientProvider client={queryClient}>
         <ExecutionLogSection issueId="issue-1" identifier="MUL-1" hasChildren />
@@ -182,7 +182,7 @@ describe("subtree execution log", () => {
       new Promise((_, reject) => { rejectRequest = reject; }),
     );
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), [own]);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), [own]);
     renderWithI18n(
       <QueryClientProvider client={queryClient}>
         <ExecutionLogSection issueId="issue-1" hasChildren />
@@ -270,7 +270,7 @@ describe("subtree execution log", () => {
       new Promise((_, reject) => { rejectRequest = reject; }),
     );
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), [makeTask()]);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), [makeTask()]);
     renderWithI18n(
       <QueryClientProvider client={queryClient}>
         <ExecutionLogSection issueId="issue-1" hasChildren />
@@ -448,7 +448,7 @@ describe("execution log failure reasons", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), [
+    queryClient.setQueryData(issueKeys.executions("issue-1"), [
       makeTask({
         status: "failed",
         completed_at: "2026-06-08T08:04:00Z",
@@ -524,7 +524,7 @@ describe("per-run token usage", () => {
         })],
       }),
     ];
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), tasks);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), tasks);
     renderWithI18n(
       <QueryClientProvider client={queryClient}>
         <ExecutionLogSection issueId="issue-1" identifier="MUL-1" />
@@ -564,8 +564,8 @@ describe("execution log header geometry", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), tasks);
-    if (seedHistory) queryClient.setQueryData([...issueKeys.tasks("issue-1"), "history"], tasks);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), tasks);
+    if (seedHistory) queryClient.setQueryData(issueKeys.executions("issue-1", false, "history"), tasks);
     return renderWithI18n(
       <QueryClientProvider client={queryClient}>
         <ExecutionLogSection issueId="issue-1" identifier="MUL-1" />
@@ -677,7 +677,7 @@ describe("execution log past runs", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), tasks);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), tasks);
     return renderWithI18n(
       <QueryClientProvider client={queryClient}>
         <ExecutionLogSection issueId="issue-1" identifier="MUL-1" issueTitle="Wakeups" />
@@ -821,7 +821,7 @@ describe("ExecutionLogSection pricing", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    queryClient.setQueryData(issueKeys.tasks("issue-1"), [task]);
+    queryClient.setQueryData(issueKeys.executions("issue-1"), [task]);
 
     renderWithI18n(
       <QueryClientProvider client={queryClient}>

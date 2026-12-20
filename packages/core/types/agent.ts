@@ -321,7 +321,7 @@ export interface TaskCancellationActor {
 }
 
 export interface AgentTask {
-  external?: { agent: string; member_id: string };
+  external?: { agent: string; member_id: string; offline?: boolean };
   /** Owning issue labels supplied by subtree execution-history reads. */
   issue_identifier?: string;
   issue_title?: string;

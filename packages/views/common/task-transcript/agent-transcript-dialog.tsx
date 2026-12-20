@@ -919,7 +919,7 @@ export function AgentTranscriptDialog({
         // raw `task.error`, which is operator prose reserved for Run details.
         const cancelReason = cancelReasonLabel(task, t);
         const cancelledBy = cancellationActorLabel(task, t);
-        const cancelStatus = cancelReason
+        const cancelStatus = task.external?.offline ? t(($) => $.availability.offline) : cancelReason
           ? `${cancelledBy ?? t(($) => $.transcript.status_cancelled)} · ${cancelReason}`
           : cancelledBy ?? t(($) => $.transcript.status_cancelled);
         return (

@@ -6,7 +6,6 @@ import {
 } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import type {
-  AgentTask,
   Issue,
   IssueAssigneeType,
   IssueStatusCategory,
@@ -23,19 +22,23 @@ import type { SidebarIssuesRequest } from "./sidebar-list";
 import { ALL_STATUSES } from "./config";
 import { issueColumnCategory } from "./status-category";
 
-const scheduledTasks = (tasks: AgentTask[]) => tasks.some((task) => task.external)
-  ? tasks.filter((task) => !task.external)
-  : tasks;
-
 export function issueTasksOptions(issueId: string, includeDescendants = false, view: "timeline" | "history" = "timeline") {
-  return queryOptions({ ...issueExecutionsOptions(issueId, includeDescendants, view), select: scheduledTasks });
+  const key = includeDescendants ? issueKeys.subtreeTasks(issueId) : issueKeys.tasks(issueId);
+  return queryOptions({
+    queryKey: view === "history" ? [...key, "history"] : key,
+    queryFn: () => view === "timeline"
+      ? api.listTasksByIssue(issueId, includeDescendants, { view })
+      : api.listTasksByIssue(issueId, includeDescendants),
+    enabled: !!issueId,
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
 }
 
 // External runs are readable history, never candidates for steering or dispatch.
 export function issueExecutionsOptions(issueId: string, includeDescendants = false, view: "timeline" | "history" = "timeline") {
-  const key = includeDescendants ? issueKeys.subtreeTasks(issueId) : issueKeys.tasks(issueId);
   return queryOptions({
-    queryKey: view === "history" ? [...key, "history"] : key,
+    queryKey: issueKeys.executions(issueId, includeDescendants, view),
     queryFn: () => api.listTasksByIssue(issueId, includeDescendants, {
       ...(view === "timeline" ? { view } : {}), external: true,
     }),
@@ -207,6 +210,8 @@ export const issueKeys = {
   tasksAll: () => ["issues", "tasks"] as const,
   /** Per-issue task list (issue-detail Execution log section). */
   tasks: (issueId: string) => [...issueKeys.tasksAll(), issueId] as const,
+  executions: (issueId: string, subtree = false, view: "timeline" | "history" = "timeline") =>
+    [...(subtree ? issueKeys.subtreeTasks(issueId) : issueKeys.tasks(issueId)), "executions", view] as const,
   subtreeTasks: (issueId: string) => [...issueKeys.tasks(issueId), "subtree"] as const,
   sourceContextPreview: (wsId: string, anchorCommentId: string) =>
     ["source-context", "preview", wsId, anchorCommentId] as const,

@@ -198,6 +198,14 @@ function listsAnyTask(data: unknown, taskIds: ReadonlySet<string>): boolean {
 
 const logger = createLogger("realtime-sync");
 
+export function invalidateExternalRun(qc: QueryClient, issueId: string, taskId: string) {
+  void qc.invalidateQueries({
+    queryKey: issueKeys.tasksAll(),
+    predicate: (q) => q.queryKey.includes("executions") && (q.queryKey[2] === issueId || q.queryKey[3] === "subtree"),
+  });
+  void qc.invalidateQueries({ queryKey: chatKeys.taskMessages(taskId) });
+}
+
 export function invalidateChatMessageQueries(
   qc: QueryClient,
   sessionId: string,
@@ -2087,8 +2095,7 @@ export function useRealtimeSync(
       const { issue_id, task_id } = event;
       if (typeof issue_id !== "string" || typeof task_id !== "string") return;
       debouncedRefresh(`external-run:${task_id}`, () => {
-        void qc.invalidateQueries({ queryKey: issueKeys.tasks(issue_id) });
-        void qc.invalidateQueries({ queryKey: chatKeys.taskMessages(task_id) });
+        invalidateExternalRun(qc, issue_id, task_id);
       });
     });
 

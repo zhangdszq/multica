@@ -30,6 +30,7 @@ import {
   applyWorkspaceUpdatedToCache,
   handleInboxNew,
   invalidateChatMessageQueries,
+  invalidateExternalRun,
   refetchPendingChatAggregate,
   resolveInboxSourceSlug,
 } from "./use-realtime-sync";
@@ -317,6 +318,20 @@ describe("applyChatSessionUpdatedToCache", () => {
     expect(row.unread_count).toBe(2);
     expect(row.has_unread).toBe(true);
   });
+});
+
+it("invalidates external history, active subtree views and the transcript without touching dispatch", () => {
+  const qc = createQueryClient();
+  const keys = [
+    issueKeys.tasks("child"),
+    issueKeys.executions("child"),
+    issueKeys.executions("parent", true, "history"),
+    issueKeys.executions("parent"),
+    chatKeys.taskMessages(taskId),
+  ];
+  for (const key of keys) qc.setQueryData(key, []);
+  invalidateExternalRun(qc, "child", taskId);
+  expect(keys.map((key) => qc.getQueryState(key)?.isInvalidated)).toEqual([false, true, true, false, true]);
 });
 
 describe("invalidateChatMessageQueries", () => {

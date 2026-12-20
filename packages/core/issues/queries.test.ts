@@ -31,6 +31,7 @@ import {
   issueListOptions,
   issueTableRowPageOptions,
   issueTasksOptions,
+  issueExecutionsOptions,
   issueTimelineOptions,
   prefetchIssuePage,
   projectGanttIssuesOptions,
@@ -789,6 +790,12 @@ describe("prefetchIssuePage", () => {
 });
 
 describe("issueTimelineOptions", () => {
+  it("keeps execution history out of the scheduled task cache", () => {
+    const qc = new QueryClient();
+    qc.setQueryData(issueExecutionsOptions("issue-1").queryKey, []);
+    expect(qc.getQueryData(issueTasksOptions("issue-1").queryKey)).toBeUndefined();
+    expect(issueExecutionsOptions("issue-1", true).queryKey).not.toEqual(issueTasksOptions("issue-1", true).queryKey);
+  });
   it("matches issueTasksOptions focus freshness so timeline and run cards recover together", () => {
     const timelineOpts = issueTimelineOptions("issue-1");
     const tasksOpts = issueTasksOptions("issue-1");

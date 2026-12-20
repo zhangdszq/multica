@@ -261,7 +261,7 @@ export function useQuickActionMenu(
       ? queryClient.getQueryData<TimelineEntry[]>(issueKeys.timeline(issueId))
       : undefined;
     const tasks = parentId && issueId
-      ? queryClient.getQueryData<AgentTask[]>(issueKeys.tasks(issueId))?.filter((task) => !task.external)
+      ? queryClient.getQueryData<AgentTask[]>(issueKeys.tasks(issueId))
       : undefined;
     return resolveIssueSlashSkills(editor.state.doc, {
       issue,

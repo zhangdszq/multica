@@ -10,6 +10,10 @@ import { stripMentionMarkdown } from "../utils/strip-mention-markdown";
 // either component so the two can't drift — a run must read the same in the
 // sidebar and in the timeline it opens.
 
+export function externalRunName(source: NonNullable<AgentTask["external"]>, member: string) {
+  return `T3 · ${source.agent} · ${member}`;
+}
+
 /**
  * Human label for what caused this run.
  *
@@ -31,7 +35,7 @@ import { stripMentionMarkdown } from "../utils/strip-mention-markdown";
 export function useTriggerText(task: AgentTask): string {
   const { t } = useT("issues");
   const { getActorName } = useActorName();
-  if (task.external) return `T3 · ${task.external.agent} · ${getActorName("member", task.external.member_id)}`;
+  if (task.external) return externalRunName(task.external, getActorName("member", task.external.member_id));
   const isRetry = !!task.parent_task_id;
   const retryPrefix = isRetry
     ? task.attempt && task.attempt > 1
@@ -90,8 +94,10 @@ export function plainTriggerSummary(raw: string, imageLabel: string): string {
     .trim();
 }
 
-export function useStatusLabel(status: AgentTask["status"]): string {
+export function useStatusLabel(status: AgentTask["status"], offline = false): string {
+  const { t: tAgents } = useT("agents");
   const { t } = useT("issues");
+  if (offline) return tAgents(($) => $.availability.offline);
   switch (status) {
     case "queued": return t(($) => $.execution_log.status_queued);
     case "dispatched": return t(($) => $.execution_log.status_dispatched);

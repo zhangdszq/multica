@@ -11,7 +11,7 @@ import { useActorName } from "@multica/core/workspace/hooks";
 import { ActorAvatar as ActorAvatarBase } from "@multica/ui/components/common/actor-avatar";
 import { cn } from "@multica/ui/lib/utils";
 import { BorderBeam } from "@multica/ui/components/common/border-beam";
-import { issueTasksOptions } from "@multica/core/issues/queries";
+import { issueExecutionsOptions } from "@multica/core/issues/queries";
 import type { AgentTask } from "@multica/core/types";
 import { TranscriptButton } from "../../common/task-transcript";
 import { AgentAvatarStack } from "../../agents/components/agent-avatar-stack";
@@ -26,7 +26,7 @@ import { groupExecutionTasksByActor } from "../surface/execution-actors";
 // banners in the content column. Replaces the in-body sticky live card.
 //
 // Reads the same per-issue task list as the right-panel Execution log
-// (shared `issueKeys.tasks(issueId)` cache), so the header chip and the log
+// (shared `issueKeys.executions(issueId)` cache), so the header chip and the log
 // always agree on what is active. Both surfaces derive from one query, which
 // removes the race where the old workspace-wide agent-task-snapshot refetched
 // slower than this per-issue list and left the chip lagging behind the log's
@@ -58,7 +58,7 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
 }: IssueAgentHeaderChipProps) {
   const { t } = useT("issues");
   // Same query options as ExecutionLogSection so both observe one cache entry.
-  const { data: tasks = [] } = useQuery(issueTasksOptions(issueId));
+  const { data: tasks = [] } = useQuery(issueExecutionsOptions(issueId));
 
   const { running, queued } = useMemo(() => {
     const running: AgentTask[] = [];
@@ -66,6 +66,8 @@ export const IssueAgentHeaderChip = memo(function IssueAgentHeaderChip({
     // The endpoint returns history newest first. Active work instead uses
     // execution/queue order, shared with the right-panel log.
     for (const task of tasks.toSorted(compareActiveIssueTasks)) {
+      // The header offers agent controls. T3 runs are read-only history.
+      if (task.external) continue;
       if (task.status === "running") running.push(task);
       else if (
         task.status === "queued" ||

@@ -9,7 +9,7 @@ import { useTraceIssueLabels } from "../../common/task-transcript/use-trace-issu
 import { useActorName } from "@multica/core/workspace/hooks";
 import { useTaskMessages } from "@multica/core/chat/queries";
 import { useCancelIssueRun, useRetryIssueRun } from "@multica/core/issues/mutations";
-import { issueTasksOptions } from "@multica/core/issues/queries";
+import { issueExecutionsOptions } from "@multica/core/issues/queries";
 import { agentTaskSnapshotOptions, deriveAgentPresenceDetail } from "@multica/core/agents";
 import { runtimeListOptions } from "@multica/core/runtimes/queries";
 import { agentListOptions } from "@multica/core/workspace/queries";
@@ -37,7 +37,7 @@ import { TerminateTaskConfirmDialog } from "./terminate-task-confirm-dialog";
 import { SwitchQueuedAgentPicker } from "./switch-queued-agent-picker";
 import { countActiveRuntimeTasks, deriveQueuedWaitKind } from "./queued-agent-switch";
 import { TaskStatusIcon } from "./task-status-icon";
-import { useStatusLabel } from "./task-run-labels";
+import { externalRunName, useStatusLabel } from "./task-run-labels";
 import { commentRunOutput, isActiveCommentRun, showCommentRunInHeader, type CommentRun, type CommentRunLog, type DeliveredSteer } from "./comment-runs";
 
 import { useRunAnimationVisibility, useRunDisclosureMotion } from "./use-run-comment-motion";
@@ -221,14 +221,14 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
   const locale = useLocale();
   const timeAgo = useTimeAgo();
   const name = task.external
-    ? `T3 · ${task.external.agent} · ${getActorName("member", task.external.member_id)}`
+    ? externalRunName(task.external, getActorName("member", task.external.member_id))
     : getActorName("agent", task.agent_id);
-  const status = useStatusLabel(task.status);
+  const status = useStatusLabel(task.status, task.external?.offline);
   const ended = task.status === "failed" || task.status === "cancelled";
   const cancelled = isCancelledOutcome(task);
   // One label says how the run ended (MUL-7692). The raw error stays
   // reachable: on hover, or in view when someone has to fix a setting.
-  const statusText = (ended ? runOutcomeLabel(task, tAgents) : null) ?? status;
+  const statusText = (ended && !task.external ? runOutcomeLabel(task, tAgents) : null) ?? status;
   const rawError = ended && task.error?.trim() ? redactSecrets(task.error.trim()) : "";
   const needsAction = failureNeedsAction(task);
   // Without a reply, how the run ended is the block's content, not metadata.
@@ -451,7 +451,7 @@ function useQueuedWaitSummary(wsId: string, task: AgentTask, name: string): stri
   const { data: agents } = useQuery({ ...agentListOptions(wsId), enabled: false });
   const { data: runtimes } = useQuery({ ...runtimeListOptions(wsId), enabled: false });
   const { data: snapshot } = useQuery({ ...agentTaskSnapshotOptions(wsId), enabled: false });
-  const { data: issueTasks } = useQuery({ ...issueTasksOptions(task.issue_id), enabled: false });
+  const { data: issueTasks } = useQuery({ ...issueExecutionsOptions(task.issue_id), enabled: false });
 
   return useMemo(() => {
     if (!isQueued) return t(($) => $.inline_run.queued);

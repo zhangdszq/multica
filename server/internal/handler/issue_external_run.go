@@ -8,16 +8,19 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/multica-ai/multica/server/internal/events"
+	"github.com/multica-ai/multica/server/internal/service"
 	db "github.com/multica-ai/multica/server/pkg/db/generated"
 	"github.com/multica-ai/multica/server/pkg/protocol"
 )
 
 type externalSource struct {
+	Offline  bool   `json:"offline,omitempty"`
 	Agent    string `json:"agent"`
 	MemberID string `json:"member_id"`
 }
@@ -166,7 +169,7 @@ func (h *Handler) ExternalIssueRun(w http.ResponseWriter, r *http.Request) {
 	}
 	// Realtime carries only an invalidation. Readers re-authorize against the issue.
 	if h.Bus != nil && (len(steps) != len(merged) || run.Status != p.Status || len(steps) == 0 || time.Since(run.ReportedAt.Time) > externalTimeout) {
-		h.Bus.Publish(events.Event{Type: "external_run:updated", WorkspaceID: workspace, ActorType: "member", ActorID: user,
+		h.Bus.Publish(events.Event{Type: "external_run:updated", WorkspaceID: workspace, IssueProjectKnown: true, IssueProjectID: uuidToString(issue.ProjectID), ActorType: "member", ActorID: user,
 			Payload: map[string]string{"issue_id": id, "task_id": uuidToString(run.ID)}})
 	}
 	w.WriteHeader(204)
@@ -198,24 +201,47 @@ const externalTimeout = 5 * time.Minute
 
 func (h *Handler) appendExternalRuns(w http.ResponseWriter, r *http.Request, issue db.Issue, resp []AgentTaskResponse) ([]AgentTaskResponse, bool) {
 	workspace := uuidToString(issue.WorkspaceID)
-	if _, ok := h.requireWorkspaceRole(w, r, workspace, "issue not found", "member", "admin", "owner"); !ok {
+	member, ok := h.requireWorkspaceMember(w, r, workspace, "issue not found")
+	if !ok {
 		return nil, false
 	}
-	rows, err := h.Queries.ListExternalRuns(r.Context(), db.ListExternalRunsParams{WorkspaceID: issue.WorkspaceID, IssueID: issue.ID})
+	if !roleAllowed(member.Role, "member", "admin", "owner") {
+		return resp, true
+	}
+	includeChildren := r.URL.Query().Get("scope") == "subtree"
+	hidden, err := h.hiddenProjects(r, workspace)
+	if err != nil {
+		writeError(w, 500, "failed to check project access")
+		return nil, false
+	}
+	rows, err := h.Queries.ListExternalRuns(r.Context(), db.ListExternalRunsParams{WorkspaceID: issue.WorkspaceID, IssueID: issue.ID, IncludeChildren: includeChildren})
 	if err != nil {
 		writeError(w, 500, "failed to load executions")
 		return nil, false
 	}
+	native := len(resp)
 	for _, row := range rows {
+		if !hidden.CanSeeProject(row.ProjectID) {
+			continue
+		}
+		var identifier, title string
+		if includeChildren {
+			identifier = service.IssueIdentifier(row.IssuePrefix, row.IssueNumber)
+			title = row.IssueTitle
+		}
 		// A closed desktop cannot report a stop. Expire its display lease without
 		// preventing a delayed, authoritative final report from catching up.
-		if row.Status == "running" && time.Since(row.ReportedAt.Time) > externalTimeout {
+		offline := row.Status == "running" && time.Since(row.ReportedAt.Time) > externalTimeout
+		if offline {
 			row.Status = "cancelled"
 			row.CompletedAt = row.ReportedAt
 		}
-		resp = append(resp, AgentTaskResponse{ID: uuidToString(row.ID), IssueID: uuidToString(issue.ID), WorkspaceID: workspace, Kind: "external",
-			External: &externalSource{Agent: row.Agent, MemberID: uuidToString(row.MemberID)}, Status: row.Status, CreatedAt: timestampToString(row.StartedAt),
-			StartedAt: timestampToPtr(row.StartedAt), CompletedAt: timestampToPtr(row.CompletedAt)})
+		resp = append(resp, AgentTaskResponse{ID: uuidToString(row.ID), IssueID: uuidToString(row.IssueID), IssueIdentifier: identifier, IssueTitle: title, WorkspaceID: workspace, Kind: "external",
+			External: &externalSource{Offline: offline, Agent: row.Agent, MemberID: uuidToString(row.MemberID)}, Status: row.Status, CreatedAt: timestampToString(row.StartedAt),
+			StartedAt: timestampToNanoPtr(row.StartedAt), CompletedAt: timestampToNanoPtr(row.CompletedAt)})
+	}
+	if native > 0 && len(resp) > native {
+		slices.SortStableFunc(resp, func(a, b AgentTaskResponse) int { return strings.Compare(b.CreatedAt, a.CreatedAt) })
 	}
 	return resp, true
 }
