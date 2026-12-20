@@ -52,13 +52,17 @@ var stepLabels = map[string]string{
 	"search": "Search", "edit": "Edit files", "command": "Command", "test": "Test", "commit": "Git commit", "build": "Build",
 }
 
+func (p externalReport) tooEarly(now time.Time) bool {
+	latest := now.Add(5 * time.Minute).UnixMilli()
+	return p.Start > latest || p.End > latest || slices.ContainsFunc(p.Steps, func(s externalStep) bool { return s.End > latest })
+}
+
 func (p externalReport) valid(now time.Time) bool {
 	if !externalKey.MatchString(p.Key) || !slices.Contains([]string{"Codex", "Claude Code", "Cursor", "Grok", "OpenCode", "Antigravity", "Kiro", "Pi", "Muse", "fx", "Replay", "Agent"}, p.Agent) ||
 		!slices.Contains([]string{"running", "completed", "failed", "cancelled"}, p.Status) || len(p.Steps) > 128 {
 		return false
 	}
-	latest := now.Add(5 * time.Minute).UnixMilli()
-	if p.Start < now.AddDate(0, -1, 0).UnixMilli() || p.Start > latest || (p.Status == "running") != (p.End == 0) || p.End != 0 && (p.End < p.Start || p.End > latest) {
+	if p.Start < now.AddDate(0, -1, 0).UnixMilli() || (p.Status == "running") != (p.End == 0) || p.End != 0 && p.End < p.Start {
 		return false
 	}
 	for _, s := range p.Steps {
@@ -66,7 +70,7 @@ func (p externalReport) valid(now time.Time) bool {
 			return false
 		}
 		if s.Order < 0 || s.Order > 1000000000000 || stepLabels[s.Kind] == "" || !slices.Contains([]string{"completed", "failed", "cancelled"}, s.Status) ||
-			s.Start < p.Start || s.End < s.Start || s.End > latest || p.End != 0 && s.End > p.End {
+			s.Start < p.Start || s.End < s.Start || p.End != 0 && s.End > p.End {
 			return false
 		}
 	}
@@ -92,12 +96,17 @@ func (h *Handler) ExternalIssueRun(w http.ResponseWriter, r *http.Request) {
 	var p externalReport
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&p) != nil || decoder.Decode(new(any)) != io.EOF || !p.valid(time.Now()) {
+	now := time.Now()
+	if decoder.Decode(&p) != nil || decoder.Decode(new(any)) != io.EOF || !p.valid(now) {
 		writeError(w, 400, "invalid execution report")
 		return
 	}
 	if p.Project != uuidToString(issue.ProjectID) || p.Member != user || p.Workspace != workspace || chi.URLParam(r, "id") != id {
 		writeError(w, 403, "execution binding changed")
+		return
+	}
+	if p.tooEarly(now) {
+		writeError(w, http.StatusTooEarly, "execution timestamp ahead of server clock")
 		return
 	}
 	fail := func() { writeError(w, 500, "failed to save execution") }
@@ -272,6 +281,12 @@ func (h *Handler) listExternalMessages(w http.ResponseWriter, r *http.Request, i
 			writeError(w, 400, "invalid since parameter")
 			return
 		}
+	}
+	// Parallel steps can finish out of order. Until sealed, a high-water
+	// cursor can skip late steps. Native readers always fetch the full snapshot.
+	if run.Status == "running" && since > 1 {
+		writeError(w, http.StatusConflict, "read live external executions without a cursor")
+		return
 	}
 	var steps []externalStep
 	if json.Unmarshal(run.Steps, &steps) != nil {

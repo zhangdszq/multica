@@ -33,6 +33,10 @@ func TestExternalIssueRun(t *testing.T) {
 	if binding["issue"] != id || binding["member"] != testUserID || binding["version"] != float64(1) {
 		t.Fatalf("wrong binding %v", binding)
 	}
+	future := p
+	future.Start = now + 600000
+	future.Steps = nil
+	send(future, http.StatusTooEarly)
 	send(p, 204)
 	send(p, 204)
 	dbfx.Exec(t, "UPDATE issue_external_run SET reported_at=now()-interval '6 minutes' WHERE issue_id=$1", id)
@@ -94,8 +98,8 @@ func TestExternalIssueRunLimits(t *testing.T) {
 		t.Fatal("valid report rejected")
 	}
 	report.Start = now.Add(6 * time.Minute).UnixMilli()
-	if report.valid(now) {
-		t.Fatal("future report accepted")
+	if !report.tooEarly(now) || report.tooEarly(now.Add(2*time.Minute)) {
+		t.Fatal("expected retryable future report")
 	}
 	report.Start = now.AddDate(0, -2, 0).UnixMilli()
 	if report.valid(now) {

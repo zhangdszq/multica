@@ -714,7 +714,7 @@ export async function prefetchIssuePage(
       ? fetchIssueByRef(qc, wsId, identifier).catch(() => undefined)
       : qc.prefetchQuery(issueDetailOptions(wsId, issueId)),
     qc.prefetchQuery(issueTimelineOptions(issueId)),
-    runs && qc.prefetchQuery(issueTasksOptions(issueId)),
+    runs && qc.prefetchQuery(issueExecutionsOptions(issueId)),
     qc.prefetchQuery(childIssuesOptions(wsId, issueId)),
     qc.prefetchQuery(issueAttachmentsOptions(issueId)),
   ]);
