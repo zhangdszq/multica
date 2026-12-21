@@ -841,6 +841,16 @@ export const EMPTY_RESOURCE_LABELS_RESPONSE: ResourceLabelsResponse = {
 // loose records so newer servers can add fields freely. `scope_type` /
 // `visibility` stay lenient strings; downstream code uses explicit `===`
 // comparisons and default branches per the API-compat rules.
+export const T3PresenceSchema = z.array(z.object({
+  member: z.string().uuid(),
+  issue: z.string().uuid(),
+  project: z.string(),
+  identifier: z.string().min(1),
+  title: z.string(),
+  status: z.enum(["running", "waiting"]),
+}));
+export type T3Presence = z.infer<typeof T3PresenceSchema>;
+
 export const IssueViewSchema = z.object({
   id: z.string(),
   workspace_id: z.string().default(""),

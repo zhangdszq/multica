@@ -994,6 +994,14 @@
     "name_separator": ", ",
     "jump_hint": "이름을 누르면 그 사람의 커서로 이동합니다"
   },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}}의 T3 에이전트 작업 중",
+    "waiting": "{{name}}의 T3 에이전트 대기 중",
+    "team": "T3 · {{count}}명",
+    "running": "작업 중",
+    "pending": "대기 중"
+  },
   "agent_live": {
     "is_working": "{{name}} 작업 중",
     "is_working_round": "{{label}} · {{round}}회차",

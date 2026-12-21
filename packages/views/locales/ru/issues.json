@@ -1104,6 +1104,14 @@
     "name_separator": ", ",
     "jump_hint": "Нажмите на имя, чтобы перейти к курсору"
   },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "Агент T3 ({{name}}) работает",
+    "waiting": "Агент T3 ({{name}}) ожидает",
+    "team": "T3 · Участники ({{count}})",
+    "running": "В работе",
+    "pending": "Ожидание"
+  },
   "agent_live": {
     "is_working": "{{name}} работает",
     "is_working_round": "{{label}} · раунд {{round}}",

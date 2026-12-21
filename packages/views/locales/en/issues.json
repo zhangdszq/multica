@@ -1031,6 +1031,14 @@
     "name_separator": ", ",
     "jump_hint": "Click a name to jump to their cursor"
   },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}}’s T3 Agent is working",
+    "waiting": "{{name}}’s T3 Agent is waiting",
+    "team": "T3 · Members ({{count}})",
+    "running": "Working",
+    "pending": "Waiting"
+  },
   "agent_live": {
     "is_working": "{{name}} is working",
     "is_working_round": "{{label}} · round {{round}}",

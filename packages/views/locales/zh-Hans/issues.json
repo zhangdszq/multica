@@ -994,6 +994,14 @@
     "name_separator": "、",
     "jump_hint": "点名字跳到对方的光标"
   },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}} 的 T3 Agent 在工作",
+    "waiting": "{{name}} 的 T3 Agent 在等待",
+    "team": "T3 · {{count}} 位成员",
+    "running": "工作中",
+    "pending": "等待中"
+  },
   "agent_live": {
     "is_working": "{{name}} 在工作",
     "is_working_round": "{{label}} · 第 {{round}} 轮",

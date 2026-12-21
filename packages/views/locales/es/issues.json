@@ -1010,6 +1010,14 @@
     "name_separator": ", ",
     "jump_hint": "Haz clic en un nombre para ir a su cursor"
   },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "El agente T3 de {{name}} está trabajando",
+    "waiting": "El agente T3 de {{name}} está esperando",
+    "team": "T3 · Miembros ({{count}})",
+    "running": "Trabajando",
+    "pending": "En espera"
+  },
   "agent_live": {
     "is_working": "{{name}} está trabajando",
     "is_working_round": "{{label}} · ronda {{round}}",
