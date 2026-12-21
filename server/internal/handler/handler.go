@@ -274,6 +274,7 @@ type Handler struct {
 	// (MUL-6243)
 	IssueStatusCatalog issuestatus.Querier
 	LivenessStore      LivenessStore
+	T3Presence         *T3PresenceStore
 	HeartbeatScheduler HeartbeatScheduler
 	Storage            storage.Storage
 	CFSigner           *auth.CloudFrontSigner
@@ -588,6 +589,7 @@ func New(queries *db.Queries, txStarter txStarter, hub *realtime.Hub, bus *event
 		LocalSkillListStore:          NewInMemoryLocalSkillListStore(),
 		LocalSkillImportStore:        NewInMemoryLocalSkillImportStore(),
 		LivenessStore:                NewNoopLivenessStore(),
+		T3Presence:                   NewT3PresenceStore(nil),
 		HeartbeatScheduler:           NewPassthroughHeartbeatScheduler(queries),
 		Storage:                      store,
 		CFSigner:                     cfSigner,

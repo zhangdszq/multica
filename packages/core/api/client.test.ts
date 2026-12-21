@@ -3726,3 +3726,17 @@ describe("workspace guest lists", () => {
     expect(init.headers["X-Client-Capabilities"]).toBe(WORKSPACE_GUESTS_CAPABILITY);
   });
 });
+
+describe("getT3Presence", () => {
+  it("scopes the snapshot to the workspace and ignores malformed activity", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json([{ member: "unknown", status: "running" }]))
+      .mockResolvedValueOnce(Response.json([{ member: "2385f6f0-dbaa-4cde-9d84-5e066999b834", issue: "5d359e78-5bc3-42db-bf54-3d9ed02f5a44",
+        project: "", identifier: "DEMO-1", title: "Title", status: "waiting" }]));
+    vi.stubGlobal("fetch", fetch);
+    const client = new ApiClient("https://api.example.test");
+    expect(await client.getT3Presence("demo")).toEqual([]);
+    expect(await client.getT3Presence("demo")).toMatchObject([{ identifier: "DEMO-1", status: "waiting" }]);
+    expect(new Headers(fetch.mock.calls[0]![1].headers).get("X-Workspace-ID")).toBe("demo");
+  });
+});

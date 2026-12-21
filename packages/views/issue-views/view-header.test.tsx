@@ -21,6 +21,7 @@ const create = vi.hoisted(() => vi.fn());
 const active = vi.hoisted(() => ({ view: null as IssueView | null }));
 const viewer = vi.hoisted(() => ({ guest: false }));
 
+vi.mock("../issues/components/t3-presence-chip", () => ({ T3PresenceChip: () => null }));
 vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => "ws-1" }));
 vi.mock("@multica/core/permissions", () => ({ useIsGuest: () => viewer.guest }));
 vi.mock("@multica/core/paths", async (importOriginal) => {
