@@ -168,6 +168,27 @@ func (h *Handler) resolveStatusCategoryMaps(
 	return customKeys, categoryKeys, nil
 }
 
+// issueActorGroupSortExpr runs after issues have been reduced to one row per
+// actor. Resolving display names before GROUP BY executes one lookup per issue
+// and turns large actor groups into an N+1 query plan.
+const issueActorGroupSortExpr = `LOWER(COALESCE(CASE split_part(group_value, ':', 1)
+  WHEN 'member' THEN (SELECT u.name FROM "user" u WHERE u.id = split_part(group_value, ':', 2)::uuid)
+  WHEN 'agent' THEN (SELECT a.name FROM agent a WHERE a.workspace_id = $1 AND a.id = split_part(group_value, ':', 2)::uuid)
+  WHEN 'squad' THEN (SELECT s.name FROM squad s WHERE s.workspace_id = $1 AND s.id = split_part(group_value, ':', 2)::uuid)
+END, ''))`
+
+// issueFollowerGroupExpr names who follows up on an issue: its assignee, or the
+// person behind it when the assignee is an agent. An issue an agent created
+// belongs to the member it acted for. Lanes and their rows share this
+// expression so their counts agree. Keep it in step with issueFollower in
+// packages/core/issues/follower.ts.
+const issueFollowerGroupExpr = `(CASE
+  WHEN i.assignee_type IS NULL OR i.assignee_id IS NULL THEN '__unassigned__'
+  WHEN i.assignee_type = 'agent' AND i.creator_type = 'member' THEN 'member:' || i.creator_id::text
+  WHEN i.assignee_type = 'agent' AND i.requester_user_id IS NOT NULL THEN 'member:' || i.requester_user_id::text
+  ELSE i.assignee_type || ':' || i.assignee_id::text
+END)`
+
 func issueTableGroupIdentity(group issueTableGroupSpec) string {
 	identity := issueTableGroupBaseIdentity(group)
 	if group.Kind == "status_category" || (group.Kind == "compound" && group.Secondary == "status_category") {
@@ -252,16 +273,15 @@ func (h *Handler) resolveIssueTableGroup(w http.ResponseWriter, r *http.Request,
 		}, true
 	case "assignee":
 		return resolvedIssueTableGroup{
-			kind:      "assignee",
-			groupExpr: "CASE WHEN i.assignee_type IS NULL OR i.assignee_id IS NULL THEN '__unassigned__' ELSE i.assignee_type || ':' || i.assignee_id::text END",
-			// groupSortExpr runs after issues have been reduced to one row per
-			// actor. Resolving display names before GROUP BY executes one lookup
-			// per issue and turns large assignee groups into an N+1 query plan.
-			groupSortExpr: `LOWER(COALESCE(CASE split_part(group_value, ':', 1)
-  WHEN 'member' THEN (SELECT u.name FROM "user" u WHERE u.id = split_part(group_value, ':', 2)::uuid)
-  WHEN 'agent' THEN (SELECT a.name FROM agent a WHERE a.workspace_id = $1 AND a.id = split_part(group_value, ':', 2)::uuid)
-  WHEN 'squad' THEN (SELECT s.name FROM squad s WHERE s.workspace_id = $1 AND s.id = split_part(group_value, ':', 2)::uuid)
-END, ''))`,
+			kind:          "assignee",
+			groupExpr:     "CASE WHEN i.assignee_type IS NULL OR i.assignee_id IS NULL THEN '__unassigned__' ELSE i.assignee_type || ':' || i.assignee_id::text END",
+			groupSortExpr: issueActorGroupSortExpr,
+		}, true
+	case "follower":
+		return resolvedIssueTableGroup{
+			kind:          "follower",
+			groupExpr:     issueFollowerGroupExpr,
+			groupSortExpr: issueActorGroupSortExpr,
 		}, true
 	case "project":
 		return resolvedIssueTableGroup{
@@ -285,7 +305,7 @@ END, ''))`,
 			return resolvedIssueTableGroup{}, false
 		}
 		secondaryCategory := group.Secondary == "status_category"
-		if group.Primary != "assignee" && group.Primary != "project" && group.Primary != "parent" {
+		if group.Primary != "assignee" && group.Primary != "follower" && group.Primary != "project" && group.Primary != "parent" {
 			writeIssueTableUnsupportedGroup(w, "primary_group_unsupported", "This primary group is not supported.")
 			return resolvedIssueTableGroup{}, false
 		}
@@ -512,7 +532,7 @@ func (group resolvedIssueTableGroup) orderExpression(addArg func(any) string) st
 			return fmt.Sprintf("COALESCE(array_position(%s::text[], group_value), 100000)", addArg(validIssueStatuses))
 		}
 		return statusOrderExpression("group_value")
-	case "assignee":
+	case "assignee", "follower":
 		return "CASE split_part(group_value, ':', 1) WHEN 'member' THEN 0 WHEN 'agent' THEN 1 WHEN 'squad' THEN 2 ELSE 3 END"
 	case "project":
 		return "CASE WHEN group_value = '__no_project__' THEN 0 ELSE 1 END"
@@ -635,10 +655,10 @@ func (group resolvedIssueTableGroup) descriptor(raw string, count int64, context
 		// value.kind stays "status" for compatibility with existing grouped
 		// response consumers; the group key identifies this as a category.
 		descriptor.Value = issueTableGroupValueResponse{Kind: "status", Status: raw}
-	case "assignee":
-		descriptor.Value.Kind = "assignee"
+	case "assignee", "follower":
+		descriptor.Value.Kind = group.kind
 		if raw == "__unassigned__" {
-			descriptor.Key = "assignee:unassigned"
+			descriptor.Key = group.kind + ":unassigned"
 			return descriptor, nil
 		}
 		parts := strings.SplitN(raw, ":", 2)
@@ -648,7 +668,7 @@ func (group resolvedIssueTableGroup) descriptor(raw string, count int64, context
 		if _, err := util.ParseUUID(parts[1]); err != nil {
 			return descriptor, fmt.Errorf("unexpected assignee group value %q", raw)
 		}
-		descriptor.Key = "assignee:" + raw
+		descriptor.Key = group.kind + ":" + raw
 		descriptor.Value.Actor = &issueTableActorRef{Type: parts[0], ID: parts[1]}
 	case "project":
 		descriptor.Value.Kind = "project"
@@ -789,8 +809,8 @@ func (group resolvedIssueTableGroup) predicate(w http.ResponseWriter, key string
 		// category function: `status = ANY(...)` keeps the (workspace_id,
 		// status) index, a function wrapper would force a workspace scan.
 		return fmt.Sprintf("i.status = ANY(%s::text[])", addArg(group.categoryKeysFor(category))), true
-	case "assignee":
-		const prefix = "assignee:"
+	case "assignee", "follower":
+		prefix := group.kind + ":"
 		if !strings.HasPrefix(key, prefix) {
 			writeError(w, http.StatusBadRequest, "invalid group_key")
 			return "", false
@@ -808,6 +828,9 @@ func (group resolvedIssueTableGroup) predicate(w http.ResponseWriter, key string
 		if err != nil {
 			writeError(w, http.StatusBadRequest, "invalid group_key")
 			return "", false
+		}
+		if group.kind == "follower" {
+			return fmt.Sprintf("%s = %s::text", issueFollowerGroupExpr, addArg(parts[0]+":"+uuidToString(id))), true
 		}
 		return fmt.Sprintf("i.assignee_type = %s::text AND i.assignee_id = %s::uuid", addArg(parts[0]), addArg(id)), true
 	case "project":

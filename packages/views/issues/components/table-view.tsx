@@ -1869,7 +1869,7 @@ export function TableView({
         // of collapsing to the schema fallback or an empty label. (MUL-6243)
         return resolveStatusLabel(value.status);
       }
-      if (value.kind === "assignee") {
+      if (value.kind === "assignee" || value.kind === "follower") {
         return value.actor
           ? getActorName(value.actor.type, value.actor.id)
           : t(($) => $.table.unassigned);

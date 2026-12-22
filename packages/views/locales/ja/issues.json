@@ -338,6 +338,7 @@
     "reverse_alphabetical_order": "Z から A",
     "group_status": "ステータス",
     "group_assignee": "担当者",
+    "group_follower": "フォロー担当",
     "group_parent": "親タスク",
     "group_project": "プロジェクト",
     "sort_manual": "手動",

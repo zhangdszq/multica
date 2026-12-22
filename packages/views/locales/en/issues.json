@@ -345,6 +345,7 @@
     "reverse_alphabetical_order": "Z to A",
     "group_status": "Status",
     "group_assignee": "Assignee",
+    "group_follower": "Accountable person",
     "group_parent": "Parent issue",
     "group_project": "Project",
     "sort_manual": "Manual",

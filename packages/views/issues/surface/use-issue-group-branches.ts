@@ -1,5 +1,6 @@
 "use client";
 
+import { issueFollower } from "@multica/core/issues/follower";
 import {
   useCallback,
   useEffect,
@@ -115,6 +116,10 @@ function issueMatchesDescriptor(
         ? issue.assignee_type === owner.actor.type &&
             issue.assignee_id === owner.actor.id
         : issue.assignee_type === null && issue.assignee_id === null;
+    case "follower": {
+      const follower = issueFollower(issue);
+      return follower?.type === owner.actor?.type && follower?.id === owner.actor?.id;
+    }
     case "project":
       return issue.project_id === owner.project_id;
     case "parent":

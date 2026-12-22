@@ -358,6 +358,7 @@
     "reverse_alphabetical_order": "От Я до А",
     "group_status": "Статус",
     "group_assignee": "Исполнитель",
+    "group_follower": "Кто ведёт задачу",
     "group_parent": "Родительская задача",
     "group_project": "Проект",
     "sort_manual": "Вручную",

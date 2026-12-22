@@ -338,6 +338,7 @@
     "reverse_alphabetical_order": "Z에서 A",
     "group_status": "상태",
     "group_assignee": "담당자",
+    "group_follower": "팔로업 담당자",
     "group_parent": "상위 태스크",
     "group_project": "프로젝트",
     "sort_manual": "수동",

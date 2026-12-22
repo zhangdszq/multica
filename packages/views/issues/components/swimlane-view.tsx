@@ -38,6 +38,7 @@ import { useViewStore, useViewStoreApi } from "@multica/core/issues/stores/view-
 import { useViewBaseline } from "../surface/view-baseline-context";
 import { filterIssues, type IssueFilters } from "../utils/filter";
 import { getMoveAnchors, insertIdByPosition, IssueCardPointerSensor } from "../utils/drag-utils";
+import { issueFollower } from "@multica/core/issues/follower";
 import type { SwimlaneGrouping } from "@multica/core/issues/stores/view-store";
 import { useWorkspacePaths, issueRouteRef } from "@multica/core/paths";
 import { NumberFlow } from "@multica/ui/components/ui/number-flow";
@@ -248,6 +249,8 @@ interface LaneGroup {
    * this lane. Status + position are filled in by the drag-end handler.
    */
   moveUpdates: SwimLaneMoveTargetUpdates;
+  /** Fields for an issue created in this lane, when they differ from a move. */
+  createDefaults?: SwimLaneMoveTargetUpdates;
   /** Exact server count; legacy builders leave this undefined and use the
    * loaded cell window as before. */
   total?: number;
@@ -477,6 +480,68 @@ function buildAssigneeLanes(
   ];
 }
 
+/**
+ * Lanes by who follows up on an issue. The follower comes from the creator when
+ * an agent holds the issue, so a move between lanes has no field to write:
+ * changing the assignee would take the issue away from the agent.
+ */
+function followerLane(
+  actor: { type: IssueAssigneeType; id: string } | null,
+  getActorName: (type: string, id: string) => string,
+  noAssignee: string,
+): LaneGroup {
+  const rawId = actor ? `${actor.type}:${actor.id}` : NONE_LANE_ID;
+  return {
+    key: `follower:${rawId}`,
+    rawId,
+    isPinned: actor === null,
+    isOrphan: false,
+    title: actor ? getActorName(actor.type, actor.id) : noAssignee,
+    identifier: "",
+    parentIssue: null,
+    project: null,
+    actor,
+    matches: (issue) => {
+      const follower = issueFollower(issue);
+      return follower?.type === actor?.type && follower?.id === actor?.id;
+    },
+    moveUpdates: {},
+    createDefaults: {
+      assignee_type: actor?.type ?? null,
+      assignee_id: actor?.id ?? null,
+    },
+  };
+}
+
+function buildFollowerLanes(
+  visibleIssues: Issue[],
+  getActorName: (type: string, id: string) => string,
+  storedOrder: string[],
+  labels: { noAssignee: string },
+): LaneGroup[] {
+  const lanes = new Map<string, LaneGroup>();
+  for (const issue of visibleIssues) {
+    const follower = issueFollower(issue);
+    if (!follower) continue;
+    const lane = followerLane(follower, getActorName, labels.noAssignee);
+    if (!lanes.has(lane.key)) lanes.set(lane.key, lane);
+  }
+  const typeOrder: Record<string, number> = { member: 0, agent: 1, squad: 2 };
+  const rank = (lane: LaneGroup) => {
+    const index = storedOrder.indexOf(lane.rawId);
+    return index === -1 ? storedOrder.length : index;
+  };
+  return [
+    followerLane(null, getActorName, labels.noAssignee),
+    ...Array.from(lanes.values()).sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (typeOrder[a.actor?.type ?? ""] ?? 99) - (typeOrder[b.actor?.type ?? ""] ?? 99) ||
+        a.title.localeCompare(b.title),
+    ),
+  ];
+}
+
 function buildServerLanes(
   descriptors: readonly IssueTableGroupDescriptor[],
   grouping: SwimlaneGrouping,
@@ -541,6 +606,19 @@ function buildServerLanes(
         moveUpdates: actor
           ? { assignee_type: actor.type, assignee_id: actor.id }
           : { assignee_type: null, assignee_id: null },
+        total: descriptor.count,
+        serverCellKeys,
+      }];
+    }
+    if (grouping === "follower" && value.kind === "follower") {
+      const type = value.actor?.type;
+      const known = type === "member" || type === "agent" || type === "squad";
+      return [{
+        ...followerLane(
+          value.actor && known ? { type, id: value.actor.id } : null,
+          getActorName,
+          labels.noAssignee,
+        ),
         total: descriptor.count,
         serverCellKeys,
       }];
@@ -838,6 +916,9 @@ function SwimLaneViewImpl({
     if (swimlaneGrouping === "assignee") {
       return buildAssigneeLanes(issues, getActorName, swimlaneOrder, laneLabels);
     }
+    if (swimlaneGrouping === "follower") {
+      return buildFollowerLanes(issues, getActorName, swimlaneOrder, laneLabels);
+    }
     // Discovery uses `mergedIssues` so batch-fetched grandchildren can
     // promote their parents to lane headers. Metadata uses `laneSourceIssues`
     // so headers resolve for parents in hidden statuses.
@@ -1128,7 +1209,8 @@ function SwimLaneViewImpl({
         // (when entering).
         if (
           laneByKey.get(activeCell.laneKey)?.isOrphan ||
-          laneByKey.get(overCell.laneKey)?.isOrphan
+          laneByKey.get(overCell.laneKey)?.isOrphan ||
+          (swimlaneGrouping === "follower" && activeCell.laneKey !== overCell.laneKey)
         ) {
           return prev;
         }
@@ -1264,7 +1346,8 @@ function SwimLaneViewImpl({
       // position write (siblings here belong to different parents).
       if (
         laneByKey.get(activeCell.laneKey)?.isOrphan ||
-        laneByKey.get(overCell.laneKey)?.isOrphan
+        laneByKey.get(overCell.laneKey)?.isOrphan ||
+        (swimlaneGrouping === "follower" && activeCell.laneKey !== overCell.laneKey)
       ) {
         reset();
         return;
@@ -1877,7 +1960,7 @@ function SwimLaneCell({
   const handleAdd = useCallback(() => {
     const data: IssueCreateDefaults = {
       status: status,
-      ...lane.moveUpdates,
+      ...(lane.createDefaults ?? lane.moveUpdates),
     };
     // Per-page project override takes precedence (e.g. Project Detail
     // pre-fills its own project id regardless of grouping).
