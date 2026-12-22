@@ -50,7 +50,7 @@ export type IssueGrouping =
   | "assignee"
   | "project"
   | `property:${string}`;
-export type SwimlaneGrouping = "parent" | "project" | "assignee";
+export type SwimlaneGrouping = "parent" | "project" | "assignee" | "follower";
 /**
  * Sort key. `property:<definitionId>` is resolved server-side against the
  * active property catalog; stale or unsupported definitions degrade to
@@ -122,7 +122,7 @@ export const DEFAULT_TABLE_COLUMNS: readonly TableColumnConfig[] = [
   { key: "labels", width: 220 },
 ];
 
-export const SWIMLANE_GROUPINGS: SwimlaneGrouping[] = ["parent", "project", "assignee"];
+export const SWIMLANE_GROUPINGS: SwimlaneGrouping[] = ["parent", "project", "assignee", "follower"];
 
 export interface CardProperties {
   priority: boolean;
@@ -500,8 +500,8 @@ export const viewStoreSlice = (set: StoreApi<IssueViewState>["setState"]): Issue
   ganttZoom: "week",
   ganttShowCompleted: false,
   swimlaneGrouping: "assignee",
-  swimlaneOrders: { parent: [], project: [], assignee: [] },
-  collapsedSwimlanes: { parent: [], project: [], assignee: [] },
+  swimlaneOrders: { parent: [], project: [], assignee: [], follower: [] },
+  collapsedSwimlanes: { parent: [], project: [], assignee: [], follower: [] },
   tableColumns: DEFAULT_TABLE_COLUMNS.map((column) => ({ ...column })),
   tableGrouping: "none",
   tableCollapsedGroups: [],
@@ -948,6 +948,10 @@ export function mergeViewStatePersisted<T extends IssueViewState>(
       ...current.sortDirections,
       ...persistedSortDirections,
     },
+    // A shared view can name a grouping that only a newer client knows.
+    swimlaneGrouping: SWIMLANE_GROUPINGS.includes(p.swimlaneGrouping as SwimlaneGrouping)
+      ? (p.swimlaneGrouping as SwimlaneGrouping)
+      : current.swimlaneGrouping,
     swimlaneOrders: isRecord(p.swimlaneOrders)
       ? { ...current.swimlaneOrders, ...p.swimlaneOrders }
       : current.swimlaneOrders,

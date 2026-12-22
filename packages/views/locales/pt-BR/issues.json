@@ -345,6 +345,7 @@
     "reverse_alphabetical_order": "Z a A",
     "group_status": "Status",
     "group_assignee": "Responsável",
+    "group_follower": "Pessoa que acompanha",
     "group_parent": "Tarefa principal",
     "group_project": "Projeto",
     "sort_manual": "Manual",

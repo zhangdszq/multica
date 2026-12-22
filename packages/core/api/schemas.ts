@@ -2190,6 +2190,10 @@ const IssueTableGroupValueSchema = z.discriminatedUnion("kind", [
     actor: IssueTableActorRefSchema.nullable(),
   }).loose(),
   z.object({
+    kind: z.literal("follower"),
+    actor: IssueTableActorRefSchema.nullable(),
+  }).loose(),
+  z.object({
     kind: z.literal("project"),
     project_id: z.string().nullable().optional().default(null),
   }).loose(),

@@ -106,7 +106,7 @@ vi.mock("../../navigation", () => ({
 // Mock issue config
 // Use the real status configuration so category fixtures cannot drift.
 
-type SwimlaneGroupingMock = "parent" | "project" | "assignee";
+type SwimlaneGroupingMock = "parent" | "project" | "assignee" | "follower";
 
 // Mock view store. The lane order and collapsed-lane fields are mutable
 // records on the captured object so tests can simulate persisted state
@@ -142,8 +142,8 @@ const mockViewState: {
   sortDirection: "asc",
   cardProperties: { priority: true, description: true, assignee: true, dueDate: true, project: true, childProgress: true, labels: true },
   swimlaneGrouping: "parent",
-  swimlaneOrders: { parent: [], project: [], assignee: [] },
-  collapsedSwimlanes: { parent: [], project: [], assignee: [] },
+  swimlaneOrders: { parent: [], project: [], assignee: [], follower: [] },
+  collapsedSwimlanes: { parent: [], project: [], assignee: [], follower: [] },
   setSwimlaneGrouping: vi.fn(),
   setSwimlaneOrder: vi.fn(),
   toggleSwimlaneCollapsed: vi.fn(),
@@ -378,8 +378,8 @@ describe("SwimLaneView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockViewState.swimlaneGrouping = "parent";
-    mockViewState.swimlaneOrders = { parent: [], project: [], assignee: [] };
-    mockViewState.collapsedSwimlanes = { parent: [], project: [], assignee: [] };
+    mockViewState.swimlaneOrders = { parent: [], project: [], assignee: [], follower: [] };
+    mockViewState.collapsedSwimlanes = { parent: [], project: [], assignee: [], follower: [] };
     mockViewState.priorityFilters = [];
     mockViewState.assigneeFilters = [];
     mockViewState.includeNoAssignee = false;
@@ -1402,6 +1402,34 @@ describe("SwimLaneView", () => {
       }),
       expect.any(Function),
     );
+  });
+
+  it("shows an agent's issue under its creator and only moves it between statuses", () => {
+    mockViewState.swimlaneGrouping = "follower";
+    const mockOnMoveIssue = vi.fn();
+    const [byPerson, byAgent, unassigned] = assigneeIssues;
+    const issues = [
+      { ...byPerson!, creator_type: "member" as const, creator_id: "user-9" },
+      { ...byAgent!, creator_type: "member" as const, creator_id: "user-1", status: "todo" as const },
+      unassigned!,
+    ];
+    renderWithI18n(<SwimLaneView issues={issues} onMoveIssue={mockOnMoveIssue} />);
+    const drop = (target: string) => {
+      act(() => lastOnDragOver({ active: { id: byAgent!.id }, over: { id: target } }));
+      act(() => lastOnDragEnd({ active: { id: byAgent!.id }, over: { id: target } }));
+    };
+
+    // Only a move inside one lane is honored, so the last drop also proves the
+    // agent's issue sits in its creator's lane.
+    drop("swim:follower:none:done");
+    expect(mockOnMoveIssue).not.toHaveBeenCalled();
+
+    drop("swim:follower:member:user-1:done");
+    expect(mockOnMoveIssue).toHaveBeenCalledTimes(1);
+    const updates = mockOnMoveIssue.mock.calls[0]![1];
+    expect(updates).toMatchObject({ status: "done" });
+    expect(updates).not.toHaveProperty("assignee_id");
+    expect(updates).not.toHaveProperty("assignee_type");
   });
 
   it("emits null assignee when a card is dropped into the 'Unassigned' lane", () => {

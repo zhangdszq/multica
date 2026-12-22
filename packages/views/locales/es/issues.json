@@ -332,6 +332,7 @@
     "reverse_alphabetical_order": "De la Z a la A",
     "group_status": "Estado",
     "group_assignee": "Asignado",
+    "group_follower": "Persona a cargo",
     "group_parent": "Tarea principal",
     "group_project": "Proyecto",
     "sort_manual": "Manual",

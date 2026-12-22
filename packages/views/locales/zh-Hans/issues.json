@@ -338,6 +338,7 @@
     "reverse_alphabetical_order": "Z 到 A",
     "group_status": "状态",
     "group_assignee": "负责人",
+    "group_follower": "跟进人",
     "group_parent": "父任务",
     "group_project": "项目",
     "sort_manual": "手动",
