@@ -338,6 +338,7 @@
     "reverse_alphabetical_order": "Z から A",
     "group_status": "ステータス",
     "group_assignee": "担当者",
+    "group_follower": "フォロー担当",
     "group_parent": "親タスク",
     "group_project": "プロジェクト",
     "sort_manual": "手動",
@@ -993,6 +994,14 @@
     "more_other": "ほか {{count}} 人：{{names}}",
     "name_separator": "、",
     "jump_hint": "名前をクリックすると、その人のカーソルへ移動します"
+  },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}} の T3 エージェントが作業中",
+    "waiting": "{{name}} の T3 エージェントが待機中",
+    "team": "T3 · {{count}} 人",
+    "running": "作業中",
+    "pending": "待機中"
   },
   "agent_live": {
     "is_working": "{{name}} が作業中",

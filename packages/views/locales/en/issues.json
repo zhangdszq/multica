@@ -345,6 +345,7 @@
     "reverse_alphabetical_order": "Z to A",
     "group_status": "Status",
     "group_assignee": "Assignee",
+    "group_follower": "Accountable person",
     "group_parent": "Parent issue",
     "group_project": "Project",
     "sort_manual": "Manual",
@@ -1030,6 +1031,14 @@
     "more_other": "{{count}} more: {{names}}",
     "name_separator": ", ",
     "jump_hint": "Click a name to jump to their cursor"
+  },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}}’s T3 Agent is working",
+    "waiting": "{{name}}’s T3 Agent is waiting",
+    "team": "T3 · Members ({{count}})",
+    "running": "Working",
+    "pending": "Waiting"
   },
   "agent_live": {
     "is_working": "{{name}} is working",

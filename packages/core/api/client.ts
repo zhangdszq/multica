@@ -368,6 +368,8 @@ import {
   StartMikaOnboardingResponseSchema,
   ChildIssuesResponseSchema,
   IssueDuplicatesResponseSchema,
+  T3PresenceSchema,
+  type T3Presence,
   ChildIssueProgressResponseSchema,
   CommentsListSchema,
   CommentTriggerPreviewSchema,
@@ -3746,6 +3748,14 @@ export class ApiClient {
     }
     const query = search.toString();
     return this.fetch(`/api/working-agents${query ? `?${query}` : ""}`);
+  }
+
+  async getT3Presence(workspaceId: string): Promise<T3Presence> {
+    const endpoint = "/api/issues/t3-presence";
+    const raw = await this.fetch<unknown>(endpoint, {
+      headers: workspaceHeader({ workspaceId }),
+    });
+    return parseWithFallback<T3Presence>(raw, T3PresenceSchema, [], { endpoint });
   }
 
   // Per-agent daily activity for the last 30 days, anchored on

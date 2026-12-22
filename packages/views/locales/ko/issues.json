@@ -338,6 +338,7 @@
     "reverse_alphabetical_order": "Z에서 A",
     "group_status": "상태",
     "group_assignee": "담당자",
+    "group_follower": "팔로업 담당자",
     "group_parent": "상위 태스크",
     "group_project": "프로젝트",
     "sort_manual": "수동",
@@ -993,6 +994,14 @@
     "more_other": "외 {{count}}명: {{names}}",
     "name_separator": ", ",
     "jump_hint": "이름을 누르면 그 사람의 커서로 이동합니다"
+  },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}}의 T3 에이전트 작업 중",
+    "waiting": "{{name}}의 T3 에이전트 대기 중",
+    "team": "T3 · {{count}}명",
+    "running": "작업 중",
+    "pending": "대기 중"
   },
   "agent_live": {
     "is_working": "{{name}} 작업 중",

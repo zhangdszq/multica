@@ -345,6 +345,7 @@
     "reverse_alphabetical_order": "De Z à A",
     "group_status": "Statut",
     "group_assignee": "Assigné à",
+    "group_follower": "Personne en charge",
     "group_parent": "Tâche parente",
     "group_project": "Projet",
     "sort_manual": "Manuel",
@@ -1030,6 +1031,14 @@
     "more_other": "{{count}} de plus : {{names}}",
     "name_separator": ", ",
     "jump_hint": "Cliquez sur un nom pour aller à son curseur"
+  },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "L’agent T3 de {{name}} travaille",
+    "waiting": "L’agent T3 de {{name}} attend",
+    "team": "T3 · Membres ({{count}})",
+    "running": "En cours",
+    "pending": "En attente"
   },
   "agent_live": {
     "is_working": "{{name}} travaille",

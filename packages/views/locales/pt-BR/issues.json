@@ -345,6 +345,7 @@
     "reverse_alphabetical_order": "Z a A",
     "group_status": "Status",
     "group_assignee": "Responsável",
+    "group_follower": "Pessoa que acompanha",
     "group_parent": "Tarefa principal",
     "group_project": "Projeto",
     "sort_manual": "Manual",
@@ -1030,6 +1031,14 @@
     "more_other": "Mais {{count}}: {{names}}",
     "name_separator": ", ",
     "jump_hint": "Clique em um nome para ir até o cursor"
+  },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "O agente T3 de {{name}} está trabalhando",
+    "waiting": "O agente T3 de {{name}} está aguardando",
+    "team": "T3 · Membros ({{count}})",
+    "running": "Trabalhando",
+    "pending": "Aguardando"
   },
   "agent_live": {
     "is_working": "{{name}} está trabalhando",

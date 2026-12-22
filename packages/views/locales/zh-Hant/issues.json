@@ -338,6 +338,7 @@
     "reverse_alphabetical_order": "Z 到 A",
     "group_status": "狀態",
     "group_assignee": "負責人",
+    "group_follower": "跟進人",
     "group_parent": "父級任務",
     "group_project": "專案",
     "sort_manual": "手動",
@@ -993,6 +994,14 @@
     "more_other": "還有 {{count}} 人：{{names}}",
     "name_separator": "、",
     "jump_hint": "點名字跳到對方的游標"
+  },
+  "t3_presence": {
+    "compact": "T3 · {{count}}",
+    "working": "{{name}} 的 T3 Agent 正在工作",
+    "waiting": "{{name}} 的 T3 Agent 正在等待",
+    "team": "T3 · {{count}} 位成員",
+    "running": "工作中",
+    "pending": "等待中"
   },
   "agent_live": {
     "is_working": "{{name}} 在工作",

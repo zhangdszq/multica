@@ -82,6 +82,7 @@ import { ProjectIcon } from "../projects/components/project-icon";
 import { IssueDisplayControls, IssueFilterMenu } from "../issues/components/issues-header";
 import { ChipSpan, useFilterChips, type FilterChip } from "../issues/components/filter-chips-bar";
 import { useViewBaseline } from "../issues/surface/view-baseline-context";
+import { T3PresenceChip } from "../issues/components/t3-presence-chip";
 import { WorkspaceAgentWorkingChip } from "../issues/components/workspace-agent-working-chip";
 import type { IssueSurfaceController } from "../issues/surface/use-issue-surface-controller";
 import { useT } from "../i18n";
@@ -545,6 +546,7 @@ export function IssueViewHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {!guest && <T3PresenceChip projectId={base.kind === "project" ? base.project.id : undefined} />}
           {showAgentsChip && (
             <WorkspaceAgentWorkingChip
               value={agentRunningFilter}

@@ -414,11 +414,13 @@ export type IssueTableGroupSpec =
    */
   | { kind: "status_category"; category_format?: "lifecycle" }
   | { kind: "assignee" }
+  /** The assignee, or the person behind the issue when that is an agent. */
+  | { kind: "follower" }
   | { kind: "project" }
   | { kind: "parent" }
   | {
       kind: "compound";
-      primary: "assignee" | "project" | "parent";
+      primary: "assignee" | "follower" | "project" | "parent";
       /** `status_category` folds custom statuses into their category's cell. */
       secondary: "status" | "status_category";
       /** Omit for legacy seven-value category buckets; only for status_category. */
@@ -448,6 +450,7 @@ export interface IssueTableParentRef {
 export type IssueTableGroupValue =
   | { kind: "status"; status: string }
   | { kind: "assignee"; actor: IssueTableActorRef | null }
+  | { kind: "follower"; actor: IssueTableActorRef | null }
   | { kind: "project"; project_id: string | null }
   | {
       kind: "parent";
