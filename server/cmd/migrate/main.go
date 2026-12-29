@@ -62,6 +62,36 @@ var commentContentBigramIndex = usableIndexRequirement{
 	Extension:     "pg_bigm",
 }
 
+// Migrations 036 and 039 built these bigram indexes on the same expressions as
+// migrations 138, 141 and 142's trigram fallbacks. Title and description search
+// only uses LOWER(...) LIKE, which either opclass serves.
+var issueTitleBigramIndex = usableIndexRequirement{
+	IndexRegclass: "public.idx_issue_title_bigm",
+	TableRegclass: "public.issue",
+	AccessMethod:  "gin",
+	OperatorClass: "gin_bigm_ops",
+	Expression:    "lower(title)",
+	Extension:     "pg_bigm",
+}
+
+var projectTitleBigramIndex = usableIndexRequirement{
+	IndexRegclass: "public.idx_project_title_bigm",
+	TableRegclass: "public.project",
+	AccessMethod:  "gin",
+	OperatorClass: "gin_bigm_ops",
+	Expression:    "lower(title)",
+	Extension:     "pg_bigm",
+}
+
+var projectDescriptionBigramIndex = usableIndexRequirement{
+	IndexRegclass: "public.idx_project_description_bigm",
+	TableRegclass: "public.project",
+	AccessMethod:  "gin",
+	OperatorClass: "gin_bigm_ops",
+	Expression:    "lower(COALESCE(description, ''::text))",
+	Extension:     "pg_bigm",
+}
+
 // extensionOperatorClass names an operator class a migration writes literally
 // into a CREATE INDEX, together with the extension that must own it. A
 // migration cannot both build concurrently and swallow a missing extension in a
@@ -140,6 +170,40 @@ var pgBigmOperatorClass = extensionOperatorClass{
 // they are still pending: a fresh self-hosted install, which is exactly where an
 // interrupted build would otherwise leave a permanently unusable index.
 var concurrentIndexCleanups = map[string]string{
+	"1079_app_action_request_workspace_idx":                     "idx_app_action_request_workspace",
+	"1077_share_link_code_hash_uidx":                            "workspace_share_link_code_hash_uidx",
+	"1071_comment_agent_author_idx":                             "idx_comment_workspace_agent_author",
+	"1072_issue_agent_creator_idx":                              "idx_issue_workspace_agent_creator",
+	"1073_agent_task_queue_agent_issue_idx":                     "idx_agent_task_queue_agent_issue",
+	"1070_webhook_delivery_failed_dedupe_idx":                   "idx_webhook_delivery_failed_dedupe",
+	"1069_browser_push_expires_idx":                             "idx_browser_push_expires",
+	"1068_browser_push_user_idx":                                "idx_browser_push_user",
+	"1066_comment_source_task_id_idx":                           "idx_comment_source_task_id",
+	"1061_project_member_chat_workspace_idx":                    "idx_project_member_chat_workspace",
+	"1058_agent_task_queue_claim_rank_idx":                      "idx_agent_task_queue_claim_rank",
+	"1055_project_member_chat_checkin_due_idx":                  "idx_project_member_chat_checkin_due",
+	"1053_agent_task_queue_issue_unfinished_idx":                "idx_agent_task_queue_issue_unfinished",
+	"1050_user_passkey_ceremony_user_idx":                       "idx_user_passkey_ceremony_user",
+	"1049_user_passkey_user_idx":                                "idx_user_passkey_user",
+	"1045_auth_login_challenge_expires_idx":                     "idx_auth_login_challenge_expires",
+	"1044_auth_login_challenge_user_idx":                        "idx_auth_login_challenge_user",
+	"1034_agent_task_queue_runtime_unfinished_idx":              "idx_agent_task_queue_runtime_unfinished",
+	"999_storage_cleanup_preview_created_at_idx":                "idx_storage_cleanup_preview_created_at",
+	"1039_project_channel_session":                              "project_channel_session_idx",
+	"997_agent_task_queue_active_session_idx":                   "idx_agent_task_queue_active_session",
+	"996_qoder_session_cleanup_workspace_idx":                   "idx_qoder_session_cleanup_workspace",
+	"993_qoder_session_cleanup_due_idx":                         "idx_qoder_session_cleanup_due",
+	"992_qoder_session_cleanup_dedupe_idx":                      "uq_qoder_session_cleanup_session",
+	"990_activity_log_project_feed_idx":                         "idx_activity_log_project_feed",
+	"989_agent_task_queue_agent_completed_activity_idx":         "idx_agent_task_queue_agent_completed_activity",
+	"958_issue_wakeup_pr_checks_index":                          "idx_issue_wakeup_pr_checks_issue",
+	"912_workspace_invitation_workspace_idx":                    "idx_workspace_invitation_workspace",
+	"911_feedback_workspace_idx":                                "idx_feedback_workspace",
+	"880_inbox_archived_by_issue_idx":                           "idx_inbox_archived_by_issue",
+	"875_attachment_issue_workspace_idx":                        "idx_attachment_issue_workspace",
+	"868_secret_finding_issue_idx":                              "idx_secret_finding_issue",
+	"867_secret_finding_workspace_status_idx":                   "idx_secret_finding_workspace_status",
+	"866_secret_finding_comment_fingerprint_idx":                "uq_secret_finding_comment_fingerprint",
 	"863_comment_delivery_obligation_agent_idx":                 "idx_comment_delivery_obligation_agent",
 	"862_comment_delivery_obligation_workspace_issue_idx":       "idx_comment_delivery_obligation_workspace_issue",
 	"857_runtime_rate_limit_workspace_idx":                      "idx_runtime_rate_limit_workspace_id",
@@ -496,6 +560,10 @@ var concurrentIndexCleanups = map[string]string{
 	"482_agent_task_queue_telemetry_started_index":              "idx_agent_task_queue_telemetry_started",
 	"484_issue_triage_state_index":                              "idx_issue_triage_state",
 	"540_issue_duplicate_of_index":                              "idx_issue_duplicate_of",
+	"961_project_chat_session_index":                            "idx_project_chat_session",
+	"962_project_checkin_due_index":                             "idx_project_checkin_due",
+	"969_github_pr_local_open_workspace_index":                  "idx_github_pull_request_local_open_workspace",
+	"970_activity_log_unlinked_workspace_index":                 "idx_activity_log_unlinked_workspace",
 }
 
 // concurrentDownIndexCleanups covers every migration whose down direction
@@ -504,6 +572,30 @@ var concurrentIndexCleanups = map[string]string{
 // the retry, while a bare CREATE would stay wedged on "already exists"; both
 // cases need direction-specific cleanup before the rollback can retry safely.
 var concurrentDownIndexCleanups = map[string]string{
+	"1059_drop_agent_task_queue_claim_candidates_index":     "idx_agent_task_queue_claim_candidates",
+	"892_drop_redundant_agent_task_queue_issue_id_index":    "idx_agent_task_queue_issue_id",
+	"893_drop_redundant_issue_project_index":                "idx_issue_project",
+	"894_drop_redundant_issue_workspace_index":              "idx_issue_workspace",
+	"895_drop_redundant_agent_runtime_workspace_index":      "idx_agent_runtime_workspace",
+	"896_drop_redundant_github_pr_workspace_index":          "idx_github_pull_request_workspace",
+	"897_drop_redundant_skill_file_skill_index":             "idx_skill_file_skill",
+	"898_drop_redundant_agent_skill_agent_index":            "idx_agent_skill_agent",
+	"899_drop_redundant_invocation_target_agent_index":      "agent_invocation_target_agent_id_idx",
+	"900_drop_redundant_agent_workspace_index":              "idx_agent_workspace",
+	"901_drop_redundant_skill_workspace_index":              "idx_skill_workspace",
+	"902_drop_redundant_member_workspace_index":             "idx_member_workspace",
+	"903_drop_redundant_squad_member_squad_index":           "idx_squad_member_squad",
+	"904_drop_task_usage_hourly_workspace_agent_time_index": "idx_task_usage_hourly_workspace_agent_time",
+	"905_drop_issue_first_executed_at_index":                "idx_issue_first_executed_at",
+	"906_drop_autopilot_run_status_index":                   "idx_autopilot_run_status",
+	"907_drop_sys_cron_exec_failed_recent_index":            "idx_sys_cron_exec_failed_recent",
+	"908_drop_agent_task_queue_originator_user_id_index":    "agent_task_queue_originator_user_id_idx",
+	"909_drop_agent_task_queue_escalation_for_index":        "idx_agent_task_queue_escalation_for",
+	"910_drop_agent_task_wakeup_terminal_index":             "agent_task_wakeup_terminal_idx",
+	"877_drop_issue_title_trgm_index":                       "idx_issue_title_trgm",
+	"878_drop_project_title_trgm_index":                     "idx_project_title_trgm",
+	"879_drop_project_description_trgm_index":               "idx_project_description_trgm",
+	"869_drop_redundant_task_usage_task_id_index":           "idx_task_usage_task_id",
 	"832_agent_name_unique_rollback_idx":                    "agent_workspace_name_unique",
 	"791_project_folder_drop_workspace_name_idx":            "uq_project_folder_workspace_name",
 	"746_task_usage_hourly_drop_legacy_key":                 "uq_task_usage_hourly_key",
@@ -533,6 +625,7 @@ var concurrentDownIndexCleanups = map[string]string{
 	"464_drop_issue_description_trgm_index":                 "idx_issue_description_trgm",
 	"473_drop_agent_task_queue_chat_with_session_index":     "idx_agent_task_queue_chat_with_session_created_at",
 	"715_drop_attachment_workspace_index":                   "idx_attachment_workspace",
+	"876_drop_attachment_issue_index":                       "idx_attachment_issue",
 }
 
 var preMigrationHooks = func() map[string]preMigrationHook {
@@ -619,6 +712,13 @@ var upMigrationConditions = map[string]migrationCondition{
 	// fallback only after proving the preferred index has the exact usable shape;
 	// pg_bigm-less self-hosted databases keep trgm and record 371 as a no-op.
 	"371_comment_content_search_index_strategy": whenIndexUsable(commentContentBigramIndex),
+	// Same rule for the title and description fallbacks: drop each one only
+	// where its bigram twin is usable, so pg_bigm-less databases keep their only
+	// search index. Rollback rebuilds the fallback unconditionally, restoring
+	// the pre-migration state; IF NOT EXISTS makes it a no-op where it was kept.
+	"877_drop_issue_title_trgm_index":         whenIndexUsable(issueTitleBigramIndex),
+	"878_drop_project_title_trgm_index":       whenIndexUsable(projectTitleBigramIndex),
+	"879_drop_project_description_trgm_index": whenIndexUsable(projectDescriptionBigramIndex),
 	// The properties prefilter index is an optimization, not a correctness
 	// requirement: build it where pg_bigm exists and record a no-op everywhere
 	// else, rather than failing the run (and with it backend startup) on every
@@ -843,7 +943,12 @@ func cleanupInvalidConcurrentIndexHook(indexRegclass string) preMigrationHook {
 		}
 
 		qualifiedName := pgx.Identifier{schemaName, relationName}.Sanitize()
-		if _, err := pool.Exec(ctx, "DROP INDEX CONCURRENTLY IF EXISTS "+qualifiedName); err != nil {
+		conn, err := pool.Acquire(ctx)
+		if err != nil {
+			return fmt.Errorf("acquire connection to drop invalid concurrent index %s: %w", qualifiedName, err)
+		}
+		defer conn.Release()
+		if err := execConcurrentIndexDDL(ctx, conn, "DROP INDEX CONCURRENTLY IF EXISTS "+qualifiedName); err != nil {
 			return fmt.Errorf("drop invalid concurrent index %s: %w", qualifiedName, err)
 		}
 		slog.Warn("removed invalid index before migration retry", "index", qualifiedName)
@@ -886,8 +991,8 @@ func runAttributionStrictHook(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-// migrationAdvisoryLockKey is the int64 identifier used with Postgres
-// pg_advisory_lock to serialize the migration loop across concurrent
+// migrationAdvisoryLockKey is the int64 identifier of the Postgres session
+// advisory lock used to serialize the migration loop across concurrent
 // runners (multi-replica backend Deployment, scale-up, or a manual
 // `migrate up` overlapping with pod startup). The exact value is
 // arbitrary — it just needs to be stable across every process that runs
@@ -916,7 +1021,7 @@ type runOptions struct {
 	// May be schema-qualified (e.g. "migrate_test_xyz.schema_migrations").
 	// Empty means defaultSchemaMigrationsTable.
 	SchemaMigrationsTable string
-	// AdvisoryLockKey is the int64 used with pg_advisory_lock. Zero means
+	// AdvisoryLockKey is the int64 advisory lock key. Zero means
 	// migrationAdvisoryLockKey. Tests pass a unique key per run so
 	// concurrent test workers do not block on the production migration
 	// runner if it happens to share the database.
@@ -1059,7 +1164,7 @@ func logMigrationNotice(_ *pgconn.PgConn, notice *pgconn.Notice) {
 //
 // It is safe to invoke concurrently from multiple goroutines or
 // processes against the same database with the same options: every
-// caller blocks on pg_advisory_lock, and once it is their turn the
+// caller waits for the advisory lock, and once it is their turn the
 // already-applied EXISTS check turns each finished migration into a
 // no-op skip. See GitHub multica-ai/multica#3647 / MUL-2923.
 func runMigrations(ctx context.Context, pool *pgxpool.Pool, opts runOptions) error {
@@ -1083,14 +1188,13 @@ func runMigrations(ctx context.Context, pool *pgxpool.Pool, opts runOptions) err
 		lockKey = migrationAdvisoryLockKey
 	}
 
-	// pg_advisory_lock is scoped to a single session, so we must pin one
+	// The advisory lock is scoped to a single session, so we must pin one
 	// *pgxpool.Conn for the whole run — calling pool.Exec would attach the
 	// lock to a random connection that pgxpool could hand back out before
-	// the loop finishes, making the lock effectively a no-op. We use the
-	// blocking pg_advisory_lock (not pg_try_*) so a late-arriving runner
-	// queues behind the current one instead of crash-looping; once it
-	// acquires the lock the EXISTS checks below turn finished migrations
-	// into no-op skips.
+	// the loop finishes, making the lock effectively a no-op. A
+	// late-arriving runner queues behind the current one instead of
+	// crash-looping; once it acquires the lock the EXISTS checks below turn
+	// finished migrations into no-op skips.
 	//
 	// We deliberately do NOT wrap the loop in a single transaction: the
 	// repo already ships migrations using CREATE INDEX CONCURRENTLY,
@@ -1101,7 +1205,7 @@ func runMigrations(ctx context.Context, pool *pgxpool.Pool, opts runOptions) err
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", lockKey); err != nil {
+	if err := acquireMigrationLock(ctx, conn, lockKey); err != nil {
 		return fmt.Errorf("acquire migration advisory lock: %w", err)
 	}
 	// Best-effort explicit unlock on the success path. On error returns
@@ -1177,7 +1281,12 @@ func runMigrations(ctx context.Context, pool *pgxpool.Pool, opts runOptions) err
 		}
 
 		if applySQL {
-			if _, err := conn.Exec(ctx, string(sql)); err != nil {
+			if migrations.IsConcurrentIndexSQL(string(sql)) {
+				err = execConcurrentIndexDDL(ctx, conn, string(sql))
+			} else {
+				_, err = conn.Exec(ctx, string(sql))
+			}
+			if err != nil {
 				return fmt.Errorf("apply migration %q: %w", file, err)
 			}
 		}

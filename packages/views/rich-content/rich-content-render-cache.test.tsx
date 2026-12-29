@@ -112,4 +112,27 @@ describe("RichContent render cache", () => {
       result.unmount();
     }
   });
+
+  it("memoizes completed prefix blocks while streaming and preserves DOM on settle", () => {
+    const firstBlock = "Completed **intro** paragraph.";
+    const { container, rerender } = render(
+      <RichContent content={`${firstBlock}\n\nTail token 1`} phase="streaming" />,
+    );
+    const introParagraph = container.querySelector("p");
+    expect(introParagraph?.textContent).toBe("Completed intro paragraph.");
+
+    const beforeNextToken = parses();
+    rerender(
+      <RichContent content={`${firstBlock}\n\nTail token 1 and 2`} phase="streaming" />,
+    );
+    // Only the trailing active block re-parses (1 parse, not 2).
+    expect(parses() - beforeNextToken).toBe(1);
+    expect(container.querySelector("p")).toBe(introParagraph);
+
+    // Transitioning streaming -> settled preserves the already-mounted prefix DOM node.
+    rerender(
+      <RichContent content={`${firstBlock}\n\nTail token 1 and 2`} phase="settled" />,
+    );
+    expect(container.querySelector("p")).toBe(introParagraph);
+  });
 });

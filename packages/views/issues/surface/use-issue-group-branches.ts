@@ -45,6 +45,7 @@ export interface IssueGroupBranches {
   issues: Issue[];
   pagination: Record<string, IssueGroupPageState>;
   total: number;
+  isTotalKnown: boolean;
   isLoading: boolean;
   isRefreshing: boolean;
   isError: boolean;
@@ -496,6 +497,8 @@ export function useIssueGroupBranches({
     // loaded descriptors made a hidden-only first group page look globally
     // empty even when a later page contained visible cards.
     total: groupsQuery.data?.pages[0]?.total ?? issues.length,
+    isTotalKnown:
+      groupsQuery.data?.pages[0]?.total !== undefined && !groupsQuery.isPlaceholderData,
     isLoading: enabled && groupsQuery.isPending,
     isRefreshing:
       enabled &&
