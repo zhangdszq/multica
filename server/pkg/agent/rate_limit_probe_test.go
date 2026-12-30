@@ -138,6 +138,48 @@ func TestParseGrokUsageStdout(t *testing.T) {
 	}
 }
 
+// Grok Build pretty-prints `grok usage --json` across several lines.
+func TestParseGrokUsageStdout_PrettyPrinted(t *testing.T) {
+	now := time.Date(2026, 12, 18, 1, 0, 0, 0, time.UTC)
+	const usage = `{
+  "status": "ok",
+  "plan": "Premium",
+  "period": "weekly",
+  "usedPercent": 27.5,
+  "resetsAt": "2026-12-20T20:40:39Z",
+  "payAsYouGo": {
+    "mode": "unlimited",
+    "usedCents": 0
+  },
+  "partialFailure": null
+}
+`
+	for name, stdout := range map[string]string{
+		"object only":           usage,
+		"surrounding log lines": "INFO checking {quota}\n{\"level\":\"info\"}\n" + usage + "INFO done\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			snap, err := parseGrokUsageStdout([]byte(stdout), now)
+			if err != nil || snap == nil || len(snap.Windows) != 1 {
+				t.Fatalf("got (%+v, %v), want one window", snap, err)
+			}
+			w := snap.Windows[0]
+			if snap.PlanType != "Premium" || w.Kind != RateLimitWindowWeekly || *w.UsedPercent != 27.5 {
+				t.Fatalf("snap = %+v, window = %+v", snap, w)
+			}
+			if want := time.Date(2026, 12, 20, 20, 40, 39, 0, time.UTC); w.ResetsAt == nil || !w.ResetsAt.Equal(want) {
+				t.Fatalf("ResetsAt = %v, want %v", w.ResetsAt, want)
+			}
+		})
+	}
+
+	// A failed response must not yield a snapshot from an object nested in it.
+	failed := "{\n  \"status\": \"error\",\n  \"cached\": {\"status\": \"ok\", \"usedPercent\": 5}\n}\n"
+	if snap, err := parseGrokUsageStdout([]byte(failed), now); snap != nil || err != nil {
+		t.Fatalf("failed response = (%+v, %v), want (nil, nil)", snap, err)
+	}
+}
+
 func TestSemverAtLeast(t *testing.T) {
 	if !semverAtLeast("agy 1.5.22 (build 9)", 1, 5, 22) {
 		t.Fatalf("expected 1.5.22 >= 1.5.22")
@@ -295,7 +337,17 @@ func TestParseAntigravityUsageStdout_TruncatesLabelsOnUTF8Boundary(t *testing.T)
 	// label to 66 bytes and causing the server's maxRateLimitString (64) check
 	// to reject the entire snapshot with 400.
 	group62 := strings.Repeat("a", 62)
-	// Case 2: 22 3-byte CJK characters (66 bytes) straddles byte 64.
+	// Case 2: 61 or 60 ASCII bytes + " · " puts byte 64 right after "·" or its
+	// trailing space; truncation should drop the dangling separator too.
+	group61 := strings.Repeat("b", 61)
+	group60 := strings.Repeat("c", 60)
+	// Case 3: 59 ASCII bytes + " · " + multi-byte bucket drops the partial
+	// leading rune of the bucket name; drop the dangling separator as well.
+	group59 := strings.Repeat("d", 59)
+	// Case 4: truncation landing mid-bucket on a CJK bucket keeps the valid
+	// prefix without dropping the bucket entirely.
+	group50 := strings.Repeat("e", 50)
+	// Case 5: 22 3-byte CJK characters (66 bytes) straddles byte 64.
 	groupCJK := strings.Repeat("模", 22)
 
 	payload, err := json.Marshal(map[string]any{
@@ -312,6 +364,34 @@ func TestParseAntigravityUsageStdout_TruncatesLabelsOnUTF8Boundary(t *testing.T)
 						},
 					},
 					{
+						"name": group61,
+						"buckets": []map[string]any{
+							{"id": "b3", "name": "5h", "window": "5h", "remaining_fraction": 0.75},
+							{"id": "b4", "name": "Weekly", "window": "weekly", "remaining_fraction": 0.50},
+						},
+					},
+					{
+						"name": group60,
+						"buckets": []map[string]any{
+							{"id": "b5", "name": "5h", "window": "5h", "remaining_fraction": 0.75},
+							{"id": "b6", "name": "Weekly", "window": "weekly", "remaining_fraction": 0.50},
+						},
+					},
+					{
+						"name": group59,
+						"buckets": []map[string]any{
+							{"id": "b7", "name": "五小时", "window": "5h", "remaining_fraction": 0.75},
+							{"id": "b8", "name": "每周", "window": "weekly", "remaining_fraction": 0.50},
+						},
+					},
+					{
+						"name": group50,
+						"buckets": []map[string]any{
+							{"id": "b9", "name": "五小时限额剩余", "window": "5h", "remaining_fraction": 0.75},
+							{"id": "b10", "name": "每周限额剩余", "window": "weekly", "remaining_fraction": 0.50},
+						},
+					},
+					{
 						"name": groupCJK,
 						"buckets": []map[string]any{
 							{"id": "c1", "window": "5h", "remaining_fraction": 0.80},
@@ -325,9 +405,26 @@ func TestParseAntigravityUsageStdout_TruncatesLabelsOnUTF8Boundary(t *testing.T)
 		t.Fatalf("marshal fixture: %v", err)
 	}
 
+	wantWindows := []struct {
+		kind  string
+		label string
+	}{
+		{RateLimitWindowSession, group62},
+		{RateLimitWindowSession, group61},
+		{RateLimitWindowSession, group60},
+		{RateLimitWindowSession, group59},
+		{RateLimitWindowSession, group50 + " · 五小时"},
+		{RateLimitWindowSession, strings.Repeat("模", 21)},
+		{RateLimitWindowWeekly, group62},
+		{RateLimitWindowWeekly, group61},
+		{RateLimitWindowWeekly, group60},
+		{RateLimitWindowWeekly, group59},
+		{RateLimitWindowWeekly, group50 + " · 每周限"},
+	}
+
 	snap, ranTurn, err := parseAntigravityUsageStdout(payload, now)
-	if err != nil || ranTurn || snap == nil || len(snap.Windows) != 3 {
-		t.Fatalf("parseAntigravityUsageStdout = (%+v, ranTurn=%v, err=%v), want 3 windows", snap, ranTurn, err)
+	if err != nil || ranTurn || snap == nil || len(snap.Windows) != len(wantWindows) {
+		t.Fatalf("parseAntigravityUsageStdout = (%+v, ranTurn=%v, err=%v), want %d windows", snap, ranTurn, err, len(wantWindows))
 	}
 
 	raw, err := json.Marshal(snap)
@@ -340,6 +437,10 @@ func TestParseAntigravityUsageStdout_TruncatesLabelsOnUTF8Boundary(t *testing.T)
 	}
 
 	for i, w := range snap.Windows {
+		want := wantWindows[i]
+		if w.Kind != want.kind || w.Label != want.label {
+			t.Errorf("window[%d] = (%q, %q), want (%q, %q)", i, w.Kind, w.Label, want.kind, want.label)
+		}
 		if !utf8.ValidString(w.Label) {
 			t.Errorf("window[%d] raw label is invalid UTF-8: %q", i, w.Label)
 		}
@@ -347,6 +448,9 @@ func TestParseAntigravityUsageStdout_TruncatesLabelsOnUTF8Boundary(t *testing.T)
 			t.Errorf("window[%d] raw label exceeds 64 bytes: %d (%q)", i, len(w.Label), w.Label)
 		}
 		rtLabel := roundTripped.Windows[i].Label
+		if rtLabel != want.label {
+			t.Errorf("window[%d] JSON round-tripped label = %q, want %q", i, rtLabel, want.label)
+		}
 		if len(rtLabel) > 64 {
 			t.Errorf("window[%d] JSON round-tripped label exceeds 64 bytes: %d (%q)", i, len(rtLabel), rtLabel)
 		}

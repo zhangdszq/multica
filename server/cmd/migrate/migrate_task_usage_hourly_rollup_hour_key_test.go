@@ -88,6 +88,7 @@ func TestTaskUsageHourlyRollupConservesLegacyHourTotals(t *testing.T) {
 					"748_task_usage_hourly_squad_rollback_merge",
 					"761_task_usage_hourly_rollup_hour_key",
 					"827_task_usage_hourly_rollup_hour_range",
+					"914_task_usage_hourly_rollup_batched",
 				}, "up"),
 				SchemaMigrationsTable: schema + ".schema_migrations",
 				AdvisoryLockKey:       int64(rand.Uint64()&0x7fffffffffffffff) | 1,

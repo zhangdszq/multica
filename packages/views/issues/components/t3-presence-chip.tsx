@@ -7,7 +7,7 @@ import { useWorkspaceId } from "@multica/core/hooks";
 import { issueRouteRef, useWorkspacePaths } from "@multica/core/paths";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { ActorAvatar } from "@multica/ui/components/common/actor-avatar";
-import { BorderBeam } from "@multica/ui/components/common/border-beam";
+import { Spinner } from "@multica/ui/components/ui/spinner";
 import { Popover, PopoverContent, PopoverTrigger } from "@multica/ui/components/ui/popover";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
@@ -98,7 +98,7 @@ function PresenceDetails({
         <span className={detail ? "md:hidden" : undefined}>
           {t(($) => $.t3_presence.compact, { count: members.length })}
         </span>
-        {running && <BorderBeam variant="brand" />}
+        {running && <Spinner aria-hidden="true" role={undefined} aria-label={undefined} className="size-3.5 text-brand" />}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
         <div className="mb-2 text-caption font-medium text-muted-foreground">
