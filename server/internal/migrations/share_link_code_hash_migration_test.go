@@ -96,7 +96,7 @@ func TestShareLinkCodeHashMigrationConvertsExistingLinks(t *testing.T) {
 
 	// Rolling back would lose a sealed code, so it is refused until the code
 	// is back in plaintext.
-	down, err := os.ReadFile("../../migrations/1069_share_link_code_hash.down.sql")
+	down, err := os.ReadFile("../../migrations/1076_share_link_code_hash.down.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
